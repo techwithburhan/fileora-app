@@ -30,6 +30,7 @@ import ProcessScreen from './src/screens/ProcessScreen';
 import AlertsScreen from './src/screens/AlertsScreen';
 import AlertDetailScreen from './src/screens/AlertDetailScreen';
 import UpdateScreen from './src/screens/UpdateScreen';
+import ReportScreen from './src/screens/ReportScreen';
 import InAppBanner, { showBanner } from './src/components/InAppBanner';
 import Onboarding, { useNeedsOnboarding } from './src/components/Onboarding';
 import PromoScreen from './src/screens/PromoScreen';
@@ -243,6 +244,7 @@ export default function App() {
                 <Stack.Screen name="Promo">{() => <PromoScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="Alert">{() => <AlertDetailScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="Update">{() => <UpdateScreen theme={theme} />}</Stack.Screen>
+                <Stack.Screen name="Report">{() => <ReportScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="Web" options={{ animation: 'slide_from_bottom' }}>
                   {() => <WebScreen theme={theme} />}
                 </Stack.Screen>

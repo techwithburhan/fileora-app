@@ -8,8 +8,11 @@ import { isAvailable, Tool, toolState } from '../data/tools';
 import { catColor, Theme } from '../theme';
 import Appear from './Appear';
 import { tr } from '../i18n/i18n';
+import { useRemote } from '../remote/remote';
 
 export function ExecBadge({ tool, theme }: { tool: Tool; theme: Theme }) {
+  // 1.2.5: App Center (Fileora → Settings → badges) can hide "On your phone" or "Fileora server"
+  const badges = useRemote(s => s.config?.badges);
   if (!isAvailable(tool))
     return (
       <View style={styles.badgeRow}>
@@ -18,6 +21,7 @@ export function ExecBadge({ tool, theme }: { tool: Tool; theme: Theme }) {
       </View>
     );
   const device = tool.exec !== 'server';
+  if (badges && !(device ? badges.device : badges.server)) return null;
   return (
     <View style={styles.badgeRow}>
       <Icon name={device ? 'phone' : 'cloud'} size={14} color={device ? theme.accent : theme.link} />

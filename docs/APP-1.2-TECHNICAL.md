@@ -49,3 +49,30 @@ A "no" is never asked again automatically. If the permission is blocked, the app
 ## CI deep links (screenshots, local tests)
 
 `fileora://setup`, `fileora://setup/done`, `fileora://demo/alerts`, `fileora://demo/alert`, `fileora://demo/banner` (iOS: launch arguments `-FileoraSetup`, `-FileoraDemo`). Demo alerts exist only on that phone and their ids start with `demo-`.
+
+## App 1.2.5 (plugin 2.25, server 2.9)
+
+- **Server progress** (`src/lib/serverJob.ts`): the upload goes through XMLHttpRequest, so the
+  screen shows how much is sent ("Uploading 45% · 2.1 MB / 4.6 MB"). When no data gets through
+  for 45 seconds (`STALL_MS`) the upload is stopped and tried again (next address, or a second try
+  on the website). While the server works, its step (`stage`) and a percentage (`percent`, only
+  when the server can measure it) are shown; otherwise a moving bar. The download reports how much
+  has arrived. "File processing speed depends on your internet connection." shows only during the
+  upload and the download.
+- **Get the results**: a task that reached the server is kept in `DATA/server-jobs.json` (job id,
+  its one-task token, file names; no file contents) for up to 55 minutes. If the app was closed or
+  lost the connection, the tool's screen offers "Get the results" (`resumeServerTool`). Done,
+  failed or cancelled tasks are removed from the list.
+- **Report a problem** (`src/screens/ReportScreen.tsx`, `src/lib/report.ts`): Settings → More,
+  and the button in a tool's error message. Sends category, message, optional e-mail, tool id,
+  error text, app version and system version to `POST /wp-json/fileora/v1/feedback` (Fileora →
+  Reports & Feedback). Shown only when app-config has `report: true` and the "Report a problem"
+  control isn't hidden.
+- **App Center controls**: `adwhy` (the "Why you see ads" row), `notifsec` (hide or grey out the
+  whole Notifications & privacy group; people's choices stay as they are) and `report`. "Share
+  anonymous usage" hidden with "keep each person's choice" (value null) keeps sharing as it was.
+- **Badges**: app-config `badges.device` / `badges.server` hide "On your phone" / "Fileora server"
+  on tool cards and the where-it-runs box on tool screens.
+- **Update availability**: app-config `update.available` (false = don't announce the newest
+  version yet; a forced minimum still applies) and `update.released` (release time, shown on
+  Settings → App updates).

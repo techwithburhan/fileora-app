@@ -21,6 +21,13 @@ describe('App Center modes', () => {
     expect(r.quiet).toBe(true);
     expect(r.usage).toBe(false);
   });
+  test('hidden with "keep each person’s choice" (value null): hiding never switches usage sharing off (plugin 2.25)', () => {
+    const on = applyCtl({ ...defaults(), usage: true, touched: ['usage'] }, ctl({ usage: { mode: 'hide', value: null } }), TOPICS);
+    expect(on.usage).toBe(true);
+    const off = applyCtl({ ...defaults(), usage: false, touched: ['usage'] }, ctl({ usage: { mode: 'hide', value: null } }), TOPICS);
+    expect(off.usage).toBe(false);
+    expect(applyCtl(defaults(), ctl({ usage: { mode: 'hide', value: null } }), TOPICS).usage).toBe(true); // never chosen: stays on
+  });
   test('disable is always off', () => {
     const r = applyCtl({ ...defaults(), touched: ['notify'] }, ctl({ notify: { mode: 'disable', value: true } }), TOPICS);
     expect(r.notify).toBe(false);

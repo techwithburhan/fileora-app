@@ -15,7 +15,7 @@ import Text from '../i18n/Text';
 import StackHeader from '../components/StackHeader';
 import Icon, { type IconName } from '../components/Icon';
 import PressableScale from '../components/PressableScale';
-import { buildNumber, remote, updateState, useRemote, type UpdateState } from '../remote/remote';
+import { buildNumber, remote, shownLatest, updateState, useRemote, type UpdateState } from '../remote/remote';
 import { APP_VERSION } from '../version';
 import { SHARE_URL } from '../config';
 import { Theme } from '../theme';
@@ -33,6 +33,16 @@ export function agoText(ms: number, now = Date.now()): string {
     return new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
   } catch {
     return new Date(ms).toISOString().slice(0, 10);
+  }
+}
+
+/** app 1.2.5: the newest version's release date (App Center → Force Update → Release time). */
+export function releasedText(sec: number): string {
+  const d = new Date(sec * 1000);
+  try {
+    return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch {
+    return d.toISOString().slice(0, 10);
   }
 }
 
@@ -69,7 +79,7 @@ export default function UpdateScreen({ theme }: { theme: Theme }) {
   const u = config?.update;
   const st = updateState(APP_VERSION, u);
   const look = LOOK[failed && st === 'unknown' ? 'offline' : st];
-  const latest = u?.latest || '';
+  const latest = shownLatest(u); // 1.2.5: '' while App Center doesn't announce it (or before its release time)
   const tone =
     st === 'required'
       ? { bg: theme.warnBg, line: theme.warnLine, ink: theme.warnInk }
@@ -125,6 +135,7 @@ export default function UpdateScreen({ theme }: { theme: Theme }) {
         <Animated.View entering={FadeInDown.duration(340).delay(40)} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
           {row(tr('Installed version'), APP_VERSION, tr('Build {n}', { n: buildNumber(APP_VERSION) }))}
           {row(tr('Latest version'), latest || (u ? APP_VERSION : '—'), latest ? undefined : u ? tr('No newer version is published') : undefined)}
+          {latest && u?.released ? row(tr('Released'), releasedText(u.released)) : null}
           {u?.min && u.force ? row(tr('Minimum supported'), u.min) : null}
           {row(tr('Last checked'), checking ? tr('Checking…') : agoText(fetchedAt))}
         </Animated.View>

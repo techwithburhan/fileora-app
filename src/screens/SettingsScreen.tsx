@@ -16,7 +16,7 @@ import Icon, { IconName } from '../components/Icon';
 import PressableScale from '../components/PressableScale';
 import { ABOUT_SLUGS, CONTACT_SLUGS, DEVELOPER, PRIVACY_SLUGS, SHARE_URL, TERMS_SLUGS } from '../config';
 import { store, useStore } from '../store/store';
-import { effectivePrefs, remote, settingCtl, SettingKey, TOPIC_LABELS, updateState, useRemote } from '../remote/remote';
+import { effectivePrefs, remote, settingCtl, SettingKey, shownLatest, TOPIC_LABELS, updateState, useRemote } from '../remote/remote';
 import NotificationCheck from '../components/NotificationCheck';
 import RewardSheet, { untilText } from '../ads/RewardSheet';
 import { rewardHours, showPrivacyOptions, unitFor, useAdFreeUntil, usePrivacyOptions } from '../ads/ads';
@@ -143,7 +143,7 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
     return [row];
   };
 
-  const groups: { title: string; rows: Row[] }[] = [
+  const groups: { title: string; rows: Row[]; dimAll?: boolean }[] = [
     {
       title: 'Account',
       rows: [{ key: 'plan', icon: 'user', label: 'Free plan', sub: 'Currently free to use. No sign-in needed.' }],
@@ -193,10 +193,12 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
           : []),
       ],
     },
-    ...((Platform.OS === 'android' || Platform.OS === 'ios') && pushAvailable()
+    // 1.2.5: App Center can hide the whole group or grey it out (notifsec); the choices stay as they are
+    ...((Platform.OS === 'android' || Platform.OS === 'ios') && pushAvailable() && mode('notifsec') !== 'hide'
       ? [
           {
             title: 'Notifications & privacy',
+            dimAll: mode('notifsec') === 'disable',
             rows: [
               ...(mode('notify') === 'hide' && !(eff.notify && !notifOn)
                 ? []
@@ -323,7 +325,8 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
               ...(privacyChoices
                 ? [{ key: 'adprivacy', icon: 'shield' as IconName, label: 'Privacy choices', sub: 'Choose how Google uses data for ads', onPress: () => showPrivacyOptions() }]
                 : []),
-              { key: 'adwhy', icon: 'info' as IconName, label: 'Why you see ads', sub: 'Ads keep every Fileora tool free, with no sign-up. Your files are never used for ads.' },
+              // 1.2.5: App Center can hide this row (the ads themselves don't change)
+              ...actionRow('adwhy', { key: 'adwhy', icon: 'info' as IconName, label: 'Why you see ads', sub: 'Ads keep every Fileora tool free, with no sign-up. Your files are never used for ads.' }),
             ],
           },
         ]
@@ -354,15 +357,19 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
         { key: 'about', icon: 'info', label: 'About', onPress: page('About', ABOUT_SLUGS) },
         { key: 'contact', icon: 'mail', label: 'Contact', onPress: page('Contact', CONTACT_SLUGS, links?.contact) },
         { key: 'share', icon: 'share', label: 'Share application', sub: 'WhatsApp, messages, email…', onPress: share },
+        // 1.2.5: "Report a problem" (Fileora → Reports & Feedback on the website)
+        ...(config?.report
+          ? actionRow('report', { key: 'report', icon: 'mail', label: 'Report a problem', sub: 'Something not working? Tell the Fileora team', onPress: () => nav.navigate('Report', {}) })
+          : []),
         {
           key: 'update',
           icon: updState === 'available' || updState === 'required' ? 'download' : 'refresh',
           label: 'App updates',
           sub:
             updState === 'available' || updState === 'required'
-              ? tr('Update available: {v} (you have {have})', { v: upd?.latest || upd?.min || '', have: APP_VERSION })
-              : upd?.latest
-                ? tr('Installed {have} · Latest {v}', { have: APP_VERSION, v: upd.latest })
+              ? tr('Update available: {v} (you have {have})', { v: shownLatest(upd) || upd?.min || '', have: APP_VERSION })
+              : shownLatest(upd)
+                ? tr('Installed {have} · Latest {v}', { have: APP_VERSION, v: shownLatest(upd) })
                 : tr('Installed {have}', { have: APP_VERSION }),
           onPress: () => nav.navigate('Update'),
         },
@@ -371,7 +378,15 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
   ];
 
   let n = 0;
-  const shown = groups.filter(g => g.rows.length > 0);
+  // 1.2.5 notifsec "disable": the group is shown greyed out; nothing in it can be used
+  const shown = groups
+    .filter(g => g.rows.length > 0)
+    .map(g => {
+      if (!g.dimAll) return g;
+      const off: Row = { key: 'notifsec-off', icon: 'info', label: 'Not available right now.', dim: true };
+      const rows: Row[] = g.rows.map(r => ({ ...r, onPress: undefined, dim: true, right: r.right ? <View pointerEvents="none" style={styles.dim}>{r.right}</View> : undefined }));
+      return { ...g, rows: [off, ...rows] };
+    });
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
       <ScrollView contentContainerStyle={styles.content}>

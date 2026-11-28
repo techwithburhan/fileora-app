@@ -26,7 +26,7 @@ export default function ToolScreen({ theme }: { theme: Theme }) {
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
   const { params } = useRoute<RouteProp<RootStackParamList, 'Tool'>>();
-  useRemote(s => s.config); // re-render when App Center settings change
+  const cfg = useRemote(s => s.config); // re-render when App Center settings change
   const tool = toolById(params.id);
   // App Center → Manage → Tool pages: extra sections, the same switches as on the website
   const ui = uiConfig().tool;
@@ -82,13 +82,16 @@ export default function ToolScreen({ theme }: { theme: Theme }) {
         <Appear text delay={140} duration={450} style={[styles.desc, { color: theme.ink2 }]}>
           {tool.desc}
         </Appear>
-        <Appear delay={200} duration={450} style={[styles.where, { backgroundColor: theme.surface, borderColor: theme.line }, !available && isApiTool(tool) && styles.dim]}>
-          <Icon name={where.icon} size={22} color={tool.exec === 'browser' ? theme.accent : theme.link} />
-          <View style={styles.flex}>
-            <Text style={[styles.whereTitle, { color: theme.ink }]}>{where.title}</Text>
-            <Text style={[styles.whereText, { color: theme.muted }]}>{where.text}</Text>
-          </View>
-        </Appear>
+        {/* 1.2.5: the where-it-runs box follows the same App Center switch as the badges */}
+        {(!cfg?.badges || (tool.exec === 'server' ? cfg.badges.server : cfg.badges.device)) && (
+          <Appear delay={200} duration={450} style={[styles.where, { backgroundColor: theme.surface, borderColor: theme.line }, !available && isApiTool(tool) && styles.dim]}>
+            <Icon name={where.icon} size={22} color={tool.exec === 'browser' ? theme.accent : theme.link} />
+            <View style={styles.flex}>
+              <Text style={[styles.whereTitle, { color: theme.ink }]}>{where.title}</Text>
+              <Text style={[styles.whereText, { color: theme.muted }]}>{where.text}</Text>
+            </View>
+          </Appear>
+        )}
         {!available && (
           <Appear delay={230} duration={400}
             accessibilityRole="alert"

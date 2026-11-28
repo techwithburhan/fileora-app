@@ -45,7 +45,8 @@ export type ControlKey = 'notify' | 'topics' | 'quiet' | 'private' | 'usage' | '
 export type SettingMode = 'show' | 'fix' | 'hide' | 'disable';
 export type SettingCtl = { mode: SettingMode; value: boolean | null };
 export const TOGGLE_SETTINGS = ['notify', 'quiet', 'private', 'updates', 'news', 'tools', 'offers', 'blog', 'usage'] as const;
-export const ACTION_SETTINGS = ['check', 'test', 'sound', 'reset'] as const;
+/** app 1.2.5 (plugin 2.25): adwhy = "Why you see ads" row, notifsec = the whole Notifications group, report = "Report a problem" */
+export const ACTION_SETTINGS = ['check', 'test', 'sound', 'reset', 'adwhy', 'notifsec', 'report'] as const;
 export type SettingKey = (typeof TOGGLE_SETTINGS)[number] | (typeof ACTION_SETTINGS)[number];
 /** App Center: tool page sections and the menu's "Open fileora.in" (plugin 2.16+). */
 /** App Center → Manage → Processing screen (plugin 2.18): how a working tool shows progress. */
@@ -115,7 +116,11 @@ export type RemoteConfig = {
   app_maintenance: { title: string; text: string } | null;
   announcement: { id: string; style: 'info' | 'offer' | 'warning'; title: string; text: string; button: string; link: string } | null;
   /** force: the "Please update" screen is on (plugin 2.22+); title/message: App Center's own text ('' = the app's) */
-  update: { latest: string; min: string; url: string; notes: string; force: boolean; title: string; message: string };
+  update: {
+    latest: string; min: string; url: string; notes: string; force: boolean; title: string; message: string;
+    /** app 1.2.5 (plugin 2.25): false = App Center doesn't announce the newest version yet; released = its release time (Unix seconds, 0 = unknown) */
+    available: boolean; released: number;
+  };
   links: { terms: string; privacy: string; contact: string; share: string; share_text: string };
   popular: string[];
   /** null = App Center has no navigation (older plugin): the app uses its built-in one */
@@ -141,6 +146,11 @@ export type RemoteConfig = {
   /* app 1.2+ (plugin 2.22+) */
   /** the site registers this phone's notification ID for fast direct delivery */
   push_direct: boolean;
+  /* app 1.2.5+ (plugin 2.25+) */
+  /** where-it-runs badges on tool cards and tool screens ("On your phone", "Fileora server") */
+  badges: { device: boolean; server: boolean };
+  /** the website accepts reports from the app (POST /fileora/v1/feedback) */
+  report: boolean;
 };
 /** Notification categories people can switch off (FCM topics). "all" = important, always on. */
 export const TOPIC_LABELS: { id: string; label: string }[] = [
@@ -488,6 +498,9 @@ function clean(j: unknown): RemoteConfig | null {
       force: typeof c.update?.force === 'boolean' ? c.update.force : !!normVersion(str(c.update?.min)),
       title: text(c.update?.title, 80),
       message: text(c.update?.message, 400),
+      // older plugins send neither: a published "latest" is announced, release time unknown
+      available: c.update?.available !== false,
+      released: Math.max(0, Math.floor(Number(c.update?.released) || 0)),
     },
     links: { terms: str(c.links?.terms), privacy: str(c.links?.privacy), contact: str(c.links?.contact), share: str(c.links?.share) || SITE, share_text: str(c.links?.share_text) },
     popular: arr(c.popular),
@@ -508,6 +521,8 @@ function clean(j: unknown): RemoteConfig | null {
     festival: cleanFestival(c.festival),
     festival_next: cleanFestival(c.festival_next),
     push_direct: c.push_direct === true,
+    badges: { device: c.badges?.device !== false, server: c.badges?.server !== false },
+    report: c.report === true,
   };
 }
 
@@ -720,8 +735,18 @@ export type UpdateState = 'latest' | 'available' | 'required' | 'unknown';
 export function updateState(installed: string, u: RemoteConfig['update'] | undefined | null): UpdateState {
   if (!u) return 'unknown';
   if (mustUpdate(installed, u)) return 'required';
-  if (u.latest && cmpVersion(installed, u.latest) < 0) return 'available';
+  const latest = shownLatest(u);
+  if (latest && cmpVersion(installed, latest) < 0) return 'available';
   return 'latest';
+}
+
+/**
+ * app 1.2.5: the newest version the app may tell people about. '' while App Center hides it
+ * ("Update available" off, or a release time still ahead: the plugin then still sends the old one).
+ */
+export function shownLatest(u: RemoteConfig['update'] | undefined | null): string {
+  if (!u || u.available === false) return '';
+  return u.latest;
 }
 
 /** Build number as Gradle and Xcode make it from the version: 1.2.2 → 10202. */

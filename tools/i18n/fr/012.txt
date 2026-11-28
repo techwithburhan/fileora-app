@@ -1,0 +1,34 @@
+1414|Vérification de vos fichiers sur le serveur…
+1415|Décrivez-le
+1416|Ignorer
+1417|Téléchargement du résultat… {p} %
+1418|E-mail (facultatif)
+1419|La vitesse de traitement dépend de votre connexion internet.
+1420|Récupérer les résultats
+1421|Idée
+1422|Uniquement pour vous répondre
+1423|Préparation des résultats…
+1424|Vérifiez l’adresse e-mail ou laissez-la vide.
+1425|Décrivez le problème en quelques mots.
+1426|Publiée le
+1427|Signaler un problème
+1428|Envoyer le signalement
+1429|Envoi…
+1430|Envoyé avec le signalement : la version de l’app et la version du système de votre téléphone. Aucun compte et aucun fichier.
+1431|Quelque chose n’a pas marché
+1432|Un problème ? Dites-le à l’équipe Fileora
+1433|Dites-nous ce qui s’est passé. Votre signalement est envoyé à l’équipe Fileora. Vos fichiers ne sont pas envoyés avec.
+1434|Merci. Votre signalement a été envoyé.
+1435|Ce résultat n’est plus sur le serveur. Relancez la tâche.
+1436|L’app s’est fermée
+1437|Le résultat n’est pas correct
+1438|Le serveur n’a pas pu traiter ces fichiers.
+1439|L’envoi s’est arrêté car aucune donnée n’est passée pendant un moment. Vérifiez votre connexion internet et réessayez.
+1440|Outil : {tool}
+1441|Envoi {p} %
+1442|La connexion au serveur a été perdue. Votre résultat reste récupérable pendant un moment : rouvrez cet outil et touchez « Récupérer les résultats ».
+1443|Qu’avez-vous fait et qu’est-ce qui n’a pas marché ? N’indiquez ni mot de passe ni données personnelles.
+1444|Que s’est-il passé ?
+1445|Votre signalement n’a pas pu être envoyé (erreur {code}). Réessayez.
+1446|Votre signalement n’a pas pu être envoyé. Vérifiez votre connexion internet et réessayez.
+1447|Le résultat de votre tâche précédente ({names}) est peut-être encore sur le serveur.

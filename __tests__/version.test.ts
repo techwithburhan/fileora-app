@@ -7,9 +7,9 @@ jest.mock('react-native-blob-util', () => ({ __esModule: true, default: { fs: { 
 jest.mock('../src/store/files', () => ({ DATA: '/d/fileora', ensureDirs: async () => {} }));
 jest.mock('../src/lib/safeFile', () => ({ onFlush: () => {}, readJsonSafe: async () => null, writeJsonSafe: async () => {} }));
 
-import { cmpVersion, mustUpdate, normVersion, requiredVersion, updateState, buildNumber } from '../src/remote/remote';
+import { cmpVersion, mustUpdate, normVersion, requiredVersion, updateState, buildNumber, shownLatest } from '../src/remote/remote';
 
-const u = (min: string, latest = '', force = true) => ({ min, latest, url: '', notes: '', force, title: '', message: '' });
+const u = (min: string, latest = '', force = true, available = true) => ({ min, latest, url: '', notes: '', force, title: '', message: '', available, released: 0 });
 
 describe('versions', () => {
   it('normalises how admins type versions', () => {
@@ -66,5 +66,16 @@ describe('updateState (Settings → App updates, app 1.2.2)', () => {
     expect(buildNumber('1.2.2')).toBe(10202);
     expect(buildNumber('0.3.0')).toBe(300);
     expect(buildNumber('v2.10')).toBe(21000);
+  });
+});
+
+describe('update availability (App Center → Force Update, app 1.2.5)', () => {
+  it('does not announce a version App Center hides', () => {
+    expect(updateState('1.2.4', u('', '1.2.5', true, false))).toBe('latest');
+    expect(shownLatest(u('', '1.2.5', true, false))).toBe('');
+    expect(shownLatest(u('', '1.2.5'))).toBe('1.2.5');
+  });
+  it('still requires an update that is forced, even when the banner is off', () => {
+    expect(updateState('1.2.0', u('1.2.4', '1.2.5', true, false))).toBe('required');
   });
 });

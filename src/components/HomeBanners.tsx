@@ -11,7 +11,7 @@ import { FadeOut } from 'react-native-reanimated';
 import Icon, { IconName } from './Icon';
 import PressableScale from './PressableScale';
 import { SHARE_URL } from '../config';
-import { cmpVersion, remote, useRemote } from '../remote/remote';
+import { cmpVersion, remote, shownLatest, useRemote } from '../remote/remote';
 import { enableNotifications, openLink, openSystemSettings, permission, pushAvailable } from '../remote/push';
 import { brand, Theme } from '../theme';
 import { type } from '../typography';
@@ -84,7 +84,7 @@ export default function HomeBanners({ theme }: { theme: Theme }) {
   }, [check]);
 
   const ann = config?.announcement && dismissed.ann !== config.announcement.id ? config.announcement : null;
-  const latest = config?.update.latest || '';
+  const latest = shownLatest(config?.update); // 1.2.5: '' while App Center doesn't announce it
   const showUpdate = !!latest && cmpVersion(APP_VERSION, latest) < 0 && dismissed.update !== latest;
   const lockedOff = config?.controls && !config.controls.notify.allow && config.controls.notify.def === false; // App Center: notifications off
   const showNotify = (Platform.OS === 'android' || Platform.OS === 'ios') && pushAvailable() && !lockedOff && perm === 'denied' && Date.now() - askedAt > ASK_AGAIN;

@@ -15,7 +15,9 @@
     opts: [{ id: 'ocr', type: 'toggle', label: 'Recognize text in scanned pages', value: true }] });
   R({ id: 'pdf2excel', accept: 'pdf', cta: 'Convert to Excel', verb: 'Extracting tables',
     opts: [{ id: 'sheets', type: 'seg', label: 'Worksheets', value: 'page', choices: [['page', 'One per page'], ['one', 'All in one']] }] });
-  R({ id: 'pdf2ppt', accept: 'pdf', cta: 'Convert to PowerPoint', verb: 'Converting', opts: [] });
+  R({ id: 'pdf2ppt', accept: 'pdf', cta: 'Convert to PowerPoint', verb: 'Converting',
+    opts: [{ id: 'mode', type: 'seg', label: 'Slides', value: 'picture', choices: [['picture', 'Exact look'], ['editable', 'Editable text']],
+      help: o => o.mode === 'editable' ? 'Text becomes text boxes you can edit; pictures and drawings stay as the background. Scanned pages stay pictures. For Hindi and other Indian scripts, Exact look is safer.' : 'Each page becomes a slide that looks exactly like the PDF; the page text is in the slide notes.' }] });
   R({ id: 'html2pdf', accept: 'url', multi: false, cta: 'Convert to PDF', verb: 'Capturing the page',
     tip: 'Saves a public web page as a PDF. Have HTML code or an .html file instead? Use HTML Code to PDF.',
     opts: [

@@ -652,6 +652,9 @@
 "Checking for updates…": [
 "app 1.2.2"
 ],
+"Checking your files on the server…": [
+"src/screens/ProcessScreen.tsx"
+],
 "Checking…": [
 "src/screens/SettingsScreen.tsx"
 ],
@@ -1165,6 +1168,9 @@
 "Deleted files and scans wait here until you restore them or delete them permanently.": [
 "src/screens/RecycleBinScreen.tsx"
 ],
+"Describe it": [
+"src/screens/ReportScreen.tsx"
+],
 "Detail": [
 "engine:img2svg"
 ],
@@ -1207,6 +1213,9 @@
 ],
 "Disconnect": [
 "src/screens/CloudScreen.tsx"
+],
+"Dismiss": [
+"src/screens/ProcessScreen.tsx"
 ],
 "Distortion": [
 "src/screens/ScanEditorScreen.tsx"
@@ -1255,6 +1264,9 @@
 "Downloading the result…": [
 "src/screens/ProcessScreen.tsx"
 ],
+"Downloading the result… {p}%": [
+"src/screens/ProcessScreen.tsx"
+],
 "Downloads": [
 "src/screens/ActivityScreen.tsx",
 "src/screens/FilesScreen.tsx",
@@ -1301,6 +1313,9 @@
 ],
 "Duplicate": [
 "engine:pageops"
+],
+"E-mail (optional)": [
+"src/screens/ReportScreen.tsx"
 ],
 "Edit PDF": [
 "src/data/tools.ts"
@@ -1438,6 +1453,9 @@
 "engine:code2pdf",
 "engine:txt2pdf",
 "src/screens/ScanEditorScreen.tsx"
+],
+"File processing speed depends on your internet connection.": [
+"src/screens/ProcessScreen.tsx"
 ],
 "File transfer was interrupted.": [
 "engine-msg:engine.js"
@@ -1685,6 +1703,9 @@
 "Get the key points of a long document in seconds.": [
 "src/data/tools.ts"
 ],
+"Get the results": [
+"src/screens/ProcessScreen.tsx"
+],
 "Getting ready": [
 "src/screens/ProcessScreen.tsx"
 ],
@@ -1830,6 +1851,9 @@
 ],
 "INSTALLED": [
 "app 1.2"
+],
+"Idea": [
+"src/lib/report.ts"
 ],
 "If notifications don’t arrive with the app closed, set Fileora’s Battery to “Unrestricted” / “No restrictions”.": [
 "src/components/NotificationCheck.tsx"
@@ -2583,6 +2607,9 @@
 "Only if the PDF has one": [
 "engine:idcard"
 ],
+"Only to answer you": [
+"src/screens/ReportScreen.tsx"
+],
 "Opacity": [
 "engine:imgwatermark",
 "engine:stamp",
@@ -2826,6 +2853,9 @@
 "PROCESSED, LAST 7 DAYS": [
 "src/screens/HomeScreen.tsx"
 ],
+"Packing the results…": [
+"src/screens/ProcessScreen.tsx"
+],
 "Page 1": [
 "engine:pagenum"
 ],
@@ -2946,6 +2976,12 @@
 ],
 "Placing the image": [
 "engine:stamp"
+],
+"Please check the e-mail address, or leave it empty.": [
+"src/screens/ReportScreen.tsx"
+],
+"Please describe the problem in a few words.": [
+"src/screens/ReportScreen.tsx"
 ],
 "Please update Fileora": [
 "src/components/RemoteGate.tsx"
@@ -3164,6 +3200,9 @@
 "Refreshing": [
 "src/components/PullRefresh.tsx"
 ],
+"Released": [
+"src/screens/UpdateScreen.tsx"
+],
 "Remove": [
 "src/screens/ProcessScreen.tsx"
 ],
@@ -3216,6 +3255,9 @@
 ],
 "Repeat password": [
 "engine:protect"
+],
+"Report a problem": [
+"src/screens/SettingsScreen.tsx"
 ],
 "Reset": [
 "src/screens/SettingsScreen.tsx"
@@ -3496,8 +3538,17 @@
 "Send a test notification": [
 "src/components/NotificationCheck.tsx"
 ],
+"Send report": [
+"src/screens/ReportScreen.tsx"
+],
+"Sending…": [
+"src/screens/ReportScreen.tsx"
+],
 "Sent over HTTPS to the Fileora processing server and deleted after download (or within 1 hour).": [
 "src/screens/ProcessScreen.tsx"
+],
+"Sent with the report: the app version and your phone’s system version. No account and no files.": [
+"src/screens/ReportScreen.tsx"
 ],
 "Set by Fileora.": [
 "src/screens/SettingsScreen.tsx"
@@ -3627,6 +3678,12 @@
 ],
 "Some shared files aren’t a type Fileora works with and were left out.": [
 "src/screens/SharedScreen.tsx"
+],
+"Something didn’t work": [
+"src/lib/report.ts"
+],
+"Something not working? Tell the Fileora team": [
+"src/screens/SettingsScreen.tsx"
 ],
 "Something went wrong": [
 "src/components/ErrorBoundary.tsx"
@@ -3771,6 +3828,9 @@
 "TechDeployers": [
 "src/config.ts"
 ],
+"Tell us what happened. Your report goes to the Fileora team. Your files are not sent with it.": [
+"src/screens/ReportScreen.tsx"
+],
 "Telugu": [
 "engine:ocr",
 "engine:summarize",
@@ -3808,11 +3868,17 @@
 "Thank you, Papa, for everything.": [
 "festival"
 ],
+"Thank you. Your report was sent.": [
+"src/screens/ReportScreen.tsx"
+],
 "That file couldn’t be read.": [
 "engine-msg:converter.js"
 ],
 "That is larger than {n} MB.": [
 "engine-pattern"
+],
+"That result is no longer on the server. Please run the task again.": [
+"src/lib/serverJob.ts"
 ],
 "That size is too large. Choose a smaller scale.": [
 "engine-msg:image.js"
@@ -3822,6 +3888,9 @@
 ],
 "The PDF couldn’t be made": [
 "src/screens/ScanDocScreen.tsx"
+],
+"The app closed": [
+"src/lib/report.ts"
 ],
 "The back sides are in reverse order": [
 "engine:interleave"
@@ -3881,6 +3950,9 @@
 "The result is no longer available. Please run the tool again.": [
 "engine-msg:engine.js"
 ],
+"The result isn’t right": [
+"src/lib/report.ts"
+],
 "The result was already downloaded. Please run the task again.": [
 "src/lib/serverJob.ts"
 ],
@@ -3901,6 +3973,9 @@
 ],
 "The server couldn’t accept this request (error {code}).": [
 "src/lib/serverJob.ts"
+],
+"The server couldn’t process these files.": [
+"src/screens/ProcessScreen.tsx"
 ],
 "The server couldn’t process this file.": [
 "src/lib/serverJob.ts"
@@ -3934,6 +4009,9 @@
 ],
 "The tool took too long to answer. Please try again.": [
 "src/engine/engine.ts"
+],
+"The upload stopped because no data got through for a while. Check your internet connection and try again.": [
+"src/lib/serverJob.ts"
 ],
 "There are no promotions right now.": [
 "src/navigation/nav.ts"
@@ -4030,6 +4108,9 @@
 "src/screens/HomeScreen.tsx",
 "src/screens/ToolScreen.tsx",
 "src/screens/ToolsScreen.tsx"
+],
+"Tool: {tool}": [
+"src/screens/ReportScreen.tsx"
 ],
 "Tools": [
 "App.tsx",
@@ -4245,6 +4326,9 @@
 "src/components/FileActions.tsx",
 "src/screens/CloudScreen.tsx"
 ],
+"Uploading {p}%": [
+"src/screens/ProcessScreen.tsx"
+],
 "Uploading…": [
 "src/screens/ProcessScreen.tsx"
 ],
@@ -4312,6 +4396,9 @@
 "engine-msg:engine.js",
 "src/lib/serverJob.ts"
 ],
+"We lost the connection to the server. Your result can still be fetched for a while: open this tool again and tap “Get the results”.": [
+"src/lib/serverJob.ts"
+],
 "We lost track of this task. Please run it again.": [
 "src/lib/serverJob.ts"
 ],
@@ -4346,8 +4433,14 @@
 "We’re making some improvements. Please check back soon.": [
 "src/components/RemoteGate.tsx"
 ],
+"What did you do, and what went wrong? Please don’t include passwords or personal data.": [
+"src/screens/ReportScreen.tsx"
+],
 "What do you want to do? Try “compress pdf”": [
 "src/screens/HomeScreen.tsx"
+],
+"What happened?": [
+"src/screens/ReportScreen.tsx"
 ],
 "What to do": [
 "engine:metadata",
@@ -4483,12 +4576,21 @@
 "Your phone lets Fileora show notifications.": [
 "src/components/NotificationCheck.tsx"
 ],
+"Your report couldn’t be sent (error {code}). Please try again.": [
+"src/screens/ReportScreen.tsx"
+],
+"Your report couldn’t be sent. Check your internet connection and try again.": [
+"src/screens/ReportScreen.tsx"
+],
 "Your signature": [
 "engine:sign",
 "src/components/tool/SignatureField.tsx"
 ],
 "Your summary is ready": [
 "engine:summarize"
+],
+"Your task from earlier ({names}) may still have its result on the server.": [
+"src/screens/ProcessScreen.tsx"
 ],
 "Your text is ready": [
 "src/screens/ProcessScreen.tsx"

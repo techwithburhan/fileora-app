@@ -1410,3 +1410,37 @@
 1411|{n} files · {size} · ready. Choose what to do:
 1412|1 file · {size} · ready. Choose what to do:
 1413|1 file moves to the Recycle Bin, where you can restore it. Other files on your phone are not touched.
+1414|Checking your files on the server…
+1415|Describe it
+1416|Dismiss
+1417|Downloading the result… {p}%
+1418|E-mail (optional)
+1419|File processing speed depends on your internet connection.
+1420|Get the results
+1421|Idea
+1422|Only to answer you
+1423|Packing the results…
+1424|Please check the e-mail address, or leave it empty.
+1425|Please describe the problem in a few words.
+1426|Released
+1427|Report a problem
+1428|Send report
+1429|Sending…
+1430|Sent with the report: the app version and your phone’s system version. No account and no files.
+1431|Something didn’t work
+1432|Something not working? Tell the Fileora team
+1433|Tell us what happened. Your report goes to the Fileora team. Your files are not sent with it.
+1434|Thank you. Your report was sent.
+1435|That result is no longer on the server. Please run the task again.
+1436|The app closed
+1437|The result isn’t right
+1438|The server couldn’t process these files.
+1439|The upload stopped because no data got through for a while. Check your internet connection and try again.
+1440|Tool: {tool}
+1441|Uploading {p}%
+1442|We lost the connection to the server. Your result can still be fetched for a while: open this tool again and tap “Get the results”.
+1443|What did you do, and what went wrong? Please don’t include passwords or personal data.
+1444|What happened?
+1445|Your report couldn’t be sent (error {code}). Please try again.
+1446|Your report couldn’t be sent. Check your internet connection and try again.
+1447|Your task from earlier ({names}) may still have its result on the server.

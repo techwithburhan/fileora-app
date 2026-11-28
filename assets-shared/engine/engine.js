@@ -1,4 +1,4 @@
-/*! Fileora tool engine for the app. Built 2026-11-20 by scripts/build-engine.sh from the website's public/js/src and engine/app-bridge.js. */
+/*! Fileora tool engine for the app. Built 2026-11-28 by scripts/build-engine.sh from the website's public/js/src and engine/app-bridge.js. */
 (function () {
 'use strict';
 
@@ -1024,6 +1024,30 @@ function mountTool(root) {
     if (f >= 0) bar.firstElementChild.style.width = Math.round(Math.min(1, f) * 100) + '%';
     if (label) $('.fo-plabel', main).textContent = label;
   }
+  /* 2.25: status of each file (server tools); null or one file hides the list */
+  const FSTATE = { waiting: 'Waiting', uploading: 'Uploading', queued: 'In line', processing: 'Processing', ready: 'Done', failed: 'Failed' };
+  function setFiles(list) {
+    const ul = $('.fo-plist', main); if (!ul) return;
+    if (!list || list.length < 2) { ul.hidden = true; return; }
+    ul.hidden = false;
+    const done = list.filter(f => f.status === 'ready').length;
+    ul.setAttribute('aria-label', `${done} of ${list.length} files done`);
+    ul.innerHTML = list.map(f => {
+      const pct = f.progress === null || f.progress === undefined ? null : Math.max(0, Math.min(100, f.progress));
+      const txt = f.status === 'failed' ? (f.error || FSTATE.failed) : FSTATE[f.status] + (pct !== null && (f.status === 'uploading' || f.status === 'processing') ? ` ${pct}%` : '');
+      const indet = pct === null && (f.status === 'processing' || f.status === 'queued');
+      return `<li class="fo-pfile is-${f.status}"><span class="fo-pf-ic" aria-hidden="true">${icon(f.status === 'ready' ? 'check' : f.status === 'failed' ? 'alert' : 'file', 'fo-ic fo-ic-sm')}</span><span class="fo-pf-name">${esc(f.name)}<small>${fmtSize(f.size || 0)}</small></span><span class="fo-pf-st">${esc(txt)}</span><span class="fo-pf-bar${indet ? ' indet' : ''}"><i style="width:${f.status === 'ready' ? 100 : pct || 0}%"></i></span></li>`;
+    }).join('');
+  }
+  function setNet(on) { const p = $('.fo-pnet', main); if (p) p.hidden = !on; }
+  let cancelHooks = [];
+  function cancelRun() {
+    const hooks = cancelHooks; cancelHooks = [];
+    hooks.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } });
+    WS.seq++;
+    setPhase(WS.items.length ? 'ready' : 'empty');
+    toast('Cancelled. Files that were already finished are deleted from the server within the hour.', 'ok');
+  }
 
   /* ---- options ---- */
   function renderOptsPanel() {
@@ -1105,6 +1129,8 @@ function mountTool(root) {
       main.innerHTML = `<div class="fo-dz">${tile()}<h2>Drop ${esc(T.dropText || what)} here</h2><p>${esc(T.desc)}</p>
         <div class="fo-dz-actions"><button type="button" class="fo-btn fo-btn-ink fo-btn-lg" data-pick>${icon('upload')}Choose ${esc(T.multi ? accept.nouns : accept.noun)}</button>${T.camera ? `<button type="button" class="fo-btn fo-btn-line fo-btn-lg" data-cam>${icon('camera')}Take a photo</button>` : ''}</div>
         <small>${useServer ? `Up to ${CFG.maxFileMB} MB per file. Encrypted, and deleted from the server ${esc(CFG.deletionText)}.` : 'Processed on your device. Nothing is uploaded.'}</small></div>`;
+      const saved = useServer && savedBatch(id);
+      if (saved) main.insertAdjacentHTML('afterbegin', `<div class="fo-recover" role="status">${icon('server', 'fo-ic fo-ic-sm')}<span>Your ${saved.names.length > 1 ? `${saved.names.length} files` : 'file'} from earlier (${esc(saved.names.slice(0, 2).join(', '))}${saved.names.length > 2 ? '…' : ''}) may still be on the server.</span><button type="button" class="fo-btn fo-btn-ink fo-btn-sm" data-resume>Get the results</button><button type="button" class="fo-btn fo-btn-quiet fo-btn-sm" data-forget>Dismiss</button></div>`);
     } else if (WS.phase === 'ready') {
       if (T.pages) {
         const it = WS.items[0];
@@ -1131,15 +1157,18 @@ function mountTool(root) {
       }
     } else if (WS.phase === 'working') {
       const sub = useServer ? 'Your files are processed securely, then deleted.' : 'This happens on your device, so it depends on its speed.';
+      /* 2.25: the internet note only while files go up or come down; a list per file (server tools); Cancel */
+      const net = `<p class="fo-pnet" hidden>${icon('wifi', 'fo-ic fo-ic-sm')}${esc(NET_NOTE)}</p>`;
+      const cancel = `<p class="fo-pcancel"><button type="button" class="fo-btn fo-btn-quiet fo-btn-sm" data-cancel>Cancel</button></p>`;
       main.innerHTML = progressMode === 'simple'
-        ? `<div class="fo-state" role="status">${tile()}<h2>${esc(T.verb)}…</h2><div class="fo-spin" aria-hidden="true"></div><p>${sub}</p></div>`
-        : `<div class="fo-state" role="status">${tile()}<h2>${esc(T.verb)}…</h2><p>${sub}</p><div class="fo-pbar"><i></i></div><p class="fo-plabel">Getting ready</p></div>`;
+        ? `<div class="fo-state" role="status">${tile()}<h2>${esc(T.verb)}…</h2><div class="fo-spin" aria-hidden="true"></div><p>${sub}</p>${net}${cancel}</div>`
+        : `<div class="fo-state" role="status">${tile()}<h2>${esc(T.verb)}…</h2><p>${sub}</p><div class="fo-pbar"><i></i></div><p class="fo-plabel">Getting ready</p>${net}<ul class="fo-plist" hidden aria-label="Files"></ul>${cancel}</div>`;
     } else if (WS.phase === 'done') {
       main.innerHTML = resultHtml();
     } else if (WS.phase === 'error') {
       const repair = T.accept === 'pdf' && id !== 'repair' && CFG.catalog.some(x => x.id === 'repair') && /damaged|opened|read/i.test(WS.error);
       main.innerHTML = `<div class="fo-state"><span class="fo-ok fo-err">${icon('alert')}</span><h2>That didn’t work</h2><p>${esc(WS.error)}</p>
-        <div class="fo-res-actions"><button type="button" class="fo-btn fo-btn-ink" data-retry>Try again</button><button type="button" class="fo-btn fo-btn-line" data-again>${CODE ? esc(CODE.edit) : 'Choose other files'}</button>${repair ? `<button type="button" class="fo-btn fo-btn-quiet" data-next="repair">Repair the PDF</button>` : ''}</div></div>`;
+        <div class="fo-res-actions"><button type="button" class="fo-btn fo-btn-ink" data-retry>Try again</button><button type="button" class="fo-btn fo-btn-line" data-again>${CODE ? esc(CODE.edit) : 'Choose other files'}</button>${repair ? `<button type="button" class="fo-btn fo-btn-quiet" data-next="repair">Repair the PDF</button>` : ''}</div>${reportLink()}</div>`;
     } else if (WS.phase === 'server') {
       main.innerHTML = `<div class="fo-state"><span class="fo-tile fo-tile-lg">${icon('server')}</span><h2>${esc(T.name)} needs the processing server</h2>
         <p>This tool runs on a processing server, and this website isn’t connected to one yet. Nothing was uploaded.</p>${altsHtml()}
@@ -1184,7 +1213,7 @@ function mountTool(root) {
     const title = r.title || (outs.length > 1 ? `${outs.length} files are ready` : 'Your file is ready');
     const isPdf = o => /\.pdf$/i.test(o.name), isImg = o => /\.(jpe?g|png|webp|gif|ico|svg)$/i.test(o.name), isRaster = o => /\.(jpe?g|png|webp|gif|ico)$/i.test(o.name);
     const iconFor = o => isPdf(o) ? ['file', 'from'] : isImg(o) ? ['image', 'image'] : /\.(md|txt)$/i.test(o.name) ? ['text', 'from'] : /\.zip$/i.test(o.name) ? ['zip', 'organize'] : ['file', 'organize'];
-    const rows = outs.length > 1 ? `<div class="fo-outs">${outs.slice(0, 80).map(o => { const [ic, c] = iconFor(o); return `<div class="fo-out"><span class="fo-tile fo-tile-sm" data-cat="${c}">${icon(ic)}</span><div><b>${esc(o.name)}</b><small class="${o.good ? 'good' : ''}">${esc(o.note || fmtSize(o.blob.size))}</small></div>${isPdf(o) || isImg(o) ? `<a class="fo-icon-btn" href="${o.url}" target="_blank" rel="noopener" aria-label="Preview ${esc(o.name)}">${icon('eye', 'fo-ic fo-ic-sm')}</a>` : ''}<a class="fo-btn fo-btn-line fo-btn-sm" href="${o.url}" download="${esc(o.name)}">${icon('download', 'fo-ic fo-ic-sm')}Save</a></div>`; }).join('')}${outs.length > 80 ? `<p class="fo-plabel">And ${outs.length - 80} more in the ZIP file${WS.zips && WS.zips.length > 1 ? 's' : ''}.</p>` : ''}</div>` : '';
+    const rows = outs.length > 1 ? `<div class="fo-outs">${outs.slice(0, 80).map(o => { const [ic, c] = iconFor(o); return `<div class="fo-out"><span class="fo-tile fo-tile-sm" data-cat="${c}">${icon(ic)}</span><div><b>${esc(o.name)}</b><small class="${o.good ? 'good' : ''}">${esc(o.note || fmtSize(o.blob.size))}</small></div>${isPdf(o) || isImg(o) ? `<a class="fo-icon-btn" href="${o.url}" target="_blank" rel="noopener" aria-label="Preview ${esc(o.name)}">${icon('eye', 'fo-ic fo-ic-sm')}</a>` : ''}<a class="fo-btn fo-btn-line fo-btn-sm" href="${o.url}" download="${esc(o.name)}" aria-label="Save ${esc(o.name)}">${icon('download', 'fo-ic fo-ic-sm')}Save</a></div>`; }).join('')}${outs.length > 80 ? `<p class="fo-plabel">And ${outs.length - 80} more in the ZIP file${WS.zips && WS.zips.length > 1 ? 's' : ''}.</p>` : ''}</div>` : '';
     const o1 = outs[0];
     const sub = !o1 ? '' : outs.length === 1 ? `<p><b>${esc(o1.name)}</b><br><span class="${o1.good ? 'fo-good' : ''}">${esc(o1.note ? o1.note + ', ' + fmtSize(o1.blob.size) : fmtSize(o1.blob.size))}</span></p>` : `<p>${fmtSize(outs.reduce((s, o) => s + o.blob.size, 0))} in total.</p>`;
     /* 2.21: 1 or 2 files download directly, 3 or more as a ZIP made right away (several ZIPs for very large batches) */
@@ -1194,7 +1223,8 @@ function mountTool(root) {
         ? outs.map((o, i) => `<a class="fo-btn ${i ? 'fo-btn-line' : 'fo-btn-ink'} fo-btn-lg fo-dl-direct" href="${o.url}" download="${esc(o.name)}">${icon('download')}<span>${esc(o.name)}</span></a>`).join('')
         : `<div class="fo-zipbox" data-zipbox aria-live="polite">${zipBoxHtml()}</div>`;
     const failed = WS.failed || [];
-    const failHtml = failed.length ? `<div class="fo-failbox" role="status"><p><b>${outs.length} done, ${failed.length} couldn’t be processed</b></p><ul>${failed.slice(0, 30).map(f => `<li><b>${esc(f.name)}</b>: ${esc(f.error)}</li>`).join('')}${failed.length > 30 ? `<li>And ${failed.length - 30} more.</li>` : ''}</ul></div>` : '';
+    const canRetry = useServer && failed.length && WS.items.some(i => failed.some(f => f.name === i.name));
+    const failHtml = failed.length ? `<div class="fo-failbox" role="status"><p><b>${outs.length} done, ${failed.length} couldn’t be processed</b></p><ul>${failed.slice(0, 30).map(f => `<li><b>${esc(f.name)}</b>: ${esc(f.error)}</li>`).join('')}${failed.length > 30 ? `<li>And ${failed.length - 30} more.</li>` : ''}</ul>${canRetry ? `<p><button type="button" class="fo-btn fo-btn-line fo-btn-sm" data-retryfailed>${icon('rotate-cw', 'fo-ic fo-ic-sm')}Try the failed files again</button></p>` : ''}</div>` : '';
     const copyText = r.md || r.text;
     let extra = '';
     if (copyText) extra += (r.textNote ? `<p class="fo-plabel">${esc(r.textNote)}</p>` : '') + `<pre class="fo-md">${esc(copyText.length > 20000 ? copyText.slice(0, 20000) + '\n…' : copyText)}</pre>`;
@@ -1206,7 +1236,39 @@ function mountTool(root) {
       <div class="fo-res-actions">${mainBtn}${copyText ? `<button type="button" class="fo-btn fo-btn-line fo-btn-lg" data-copy>${icon('copy')}Copy text</button>` : ''}</div>
       ${failHtml}${extra}${rows}
       ${nextIds.length ? `<div class="fo-next"><h4>Keep going with ${outs.length > 1 ? 'these files' : 'this file'}</h4><div>${nextIds.map(x => { const c = CFG.catalog.find(k => k.id === x); return `<button type="button" class="fo-chip" data-cat="${esc(c.color)}" data-next="${x}">${icon(c.icon)}${esc(c.name)}</button>`; }).join('')}</div></div>` : ''}
-      <div class="fo-res-actions"><button type="button" class="fo-btn fo-btn-quiet" data-again>${icon('rotate-ccw', 'fo-ic fo-ic-sm')}Start over</button></div></div>`;
+      <div class="fo-res-actions"><button type="button" class="fo-btn fo-btn-quiet" data-again>${icon('rotate-ccw', 'fo-ic fo-ic-sm')}Start over</button></div>${reportLink()}</div>`;
+  }
+  /* 2.25: "Report a problem" (Fileora → Reports & Feedback) */
+  function reportLink() { return CFG.report ? `<p class="fo-report-l"><button type="button" class="fo-linkbtn" data-report>Something wrong? Report a problem</button></p><div class="fo-report" hidden></div>` : ''; }
+  function openReport(btn) {
+    const box = $('.fo-report', main); if (!box) return;
+    btn.closest('.fo-report-l').hidden = true;
+    box.hidden = false;
+    const fid = root.id || 'fo';
+    box.innerHTML = `<form class="fo-report-f" novalidate><h3>Report a problem</h3>
+      <label class="fo-opt-l" for="${fid}-rc">What happened?</label>
+      <select class="fo-inp" id="${fid}-rc" name="category"><option value="problem">Something didn’t work</option><option value="quality">The result isn’t right</option><option value="idea">Idea or request</option><option value="other">Other</option></select>
+      <label class="fo-opt-l" for="${fid}-rm">Describe it</label>
+      <textarea class="fo-inp" id="${fid}-rm" name="message" rows="4" maxlength="2000" required placeholder="What did you do, and what went wrong? Please don’t include passwords or personal data."></textarea>
+      <label class="fo-opt-l" for="${fid}-re">E-mail (optional, only to answer you)</label>
+      <input class="fo-inp" id="${fid}-re" name="email" type="email" autocomplete="email">
+      <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="fo-hp">
+      <p class="fo-res-actions"><button type="submit" class="fo-btn fo-btn-ink">Send report</button></p><p class="fo-plabel" role="status"></p></form>`;
+    if (WS.phase === 'done') $('select', box).value = 'quality';
+    $('textarea', box).focus();
+    $('form', box).addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = e.target, out = $('.fo-plabel', f), btnS = $('button[type=submit]', f);
+      const body = { source: 'web', tool: id, category: f.category.value, message: f.message.value.trim(), email: f.email.value.trim(), website: f.website.value, page: location.href, error: WS.error || '' };
+      if (body.message.length < 5) { out.textContent = 'Please describe the problem in a few words.'; return; }
+      btnS.disabled = true; out.textContent = 'Sending…';
+      try {
+        const r = await fetch(CFG.report, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'Your report couldn’t be sent. Please try again.');
+        box.innerHTML = `<p class="fo-good">${esc(j.message || 'Thank you. Your report was sent.')}</p>`;
+      } catch (er) { btnS.disabled = false; out.textContent = er.message; }
+    });
   }
   function zipBoxHtml() {
     const z = WS.zips;
@@ -1351,19 +1413,21 @@ function mountTool(root) {
   }
 
   /* ---- running ---- */
-  async function runTool() {
-    if (WS.phase === 'working' || runBtn.disabled) return;
-    const v = T.validate && T.validate(WS.opts, goodItems(), WS);
+  async function runTool(resume) {
+    if (!resume || !resume.id) resume = null;   /* only a saved batch { url, id, token } resumes (not a click event) */
+    if (WS.phase === 'working' || (!resume && runBtn.disabled)) return;
+    const v = !resume && T.validate && T.validate(WS.opts, goodItems(), WS);
     if (v) { toast(v, 'error'); return; }
-    const items = T.accept === 'html' && T.codeFile ? [mkItem(T.codeFile(WS))] : goodItems();
+    const items = resume ? [] : T.accept === 'html' && T.codeFile ? [mkItem(T.codeFile(WS))] : goodItems();
     clearOutputs(); WS.error = '';
     const seq = WS.seq;
+    cancelHooks = [];
     setPhase('working');
     WS.started = performance.now();
-    const ctx = { progress: setProgress, pages: WS.pages && WS.pages.map(p => ({ i: p.i, rot: p.rot })), regions: WS.regions, source: WS.source, result: null, alive: () => seq === WS.seq, ws: WS };
+    const ctx = { progress: setProgress, files: setFiles, net: setNet, onCancel: fn => cancelHooks.push(fn), pages: WS.pages && WS.pages.map(p => ({ i: p.i, rot: p.rot })), regions: WS.regions, source: WS.source, result: null, alive: () => seq === WS.seq, ws: WS };
     const exec = useServer ? 'server' : 'browser';
     try {
-      const outs = useServer ? await serverRun(T, items, WS.opts, ctx) : await runEach(T, items, WS.opts, ctx);
+      const outs = resume ? await directResume(T, resume, ctx) : useServer ? await serverRun(T, items, WS.opts, ctx) : await runEach(T, items, WS.opts, ctx);
       if (seq !== WS.seq) return;
       setProgress(1, 'Done');
       WS.outputs = (outs || []).map(o => ({ ...o, url: URL.createObjectURL(o.blob) }));
@@ -1405,7 +1469,7 @@ function mountTool(root) {
 
   /* ---- events ---- */
   ['.fo-file-in', '.fo-cam-in'].forEach(s => $(s, root).addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); }));
-  runBtn.addEventListener('click', runTool);
+  runBtn.addEventListener('click', () => runTool());
   main.addEventListener('click', e => {
     const b = e.target.closest('button, a'); if (!b || !main.contains(b)) return;
     const d = b.dataset;
@@ -1413,6 +1477,18 @@ function mountTool(root) {
     if ('cam' in d) return pickFiles(true);
     if ('clear' in d || 'again' in d) { clearItems(); return setPhase('empty'); }
     if ('retry' in d) return setPhase(WS.items.length ? 'ready' : 'empty');
+    if ('cancel' in d) return cancelRun();
+    if ('retryfailed' in d) {
+      const names = new Set((WS.failed || []).map(f => f.name));
+      const again = WS.items.filter(i => names.has(i.name));
+      if (!again.length) return;
+      WS.items = again; WS.seq++;
+      setPhase('ready');
+      return runTool();
+    }
+    if ('report' in d) return openReport(b);
+    if ('resume' in d) { const sv = savedBatch(id); if (sv) runTool(sv); else renderMain(); return; }
+    if ('forget' in d) { try { sessionStorage.removeItem('fo_last_' + id); } catch (er) { /* fine */ } return renderMain(); }
     if ('sort' in d) { WS.items.sort((a, c) => a.name.localeCompare(c.name, undefined, { numeric: true })); return renderMain(); }
     if ('swap' in d) { WS.items.reverse(); return renderMain(); }
     if ('zip' in d) return downloadZip();
@@ -1475,14 +1551,22 @@ function mountTool(root) {
 /* ---------------- server tools (job API through WordPress) ---------------- */
 const apiUrl = path => CFG.rest.replace(/\/$/, '') + path;
 const apiHeaders = extra => Object.assign(CFG.nonce ? { 'X-WP-Nonce': CFG.nonce } : {}, extra || {});
-function uploadForm(url, fd, onProgress) {
+/* 2.25: a watchdog stops an upload that has made no progress for stallSec seconds (the old
+   "Uploading 13%" that never moved); the caller then shows a clear message. Only the upload part is
+   watched: after it, the website may wait for the processing server. */
+function uploadForm(url, fd, onProgress, stallSec) {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
+    let last = Date.now(), timer = null, sent = false;
+    const stop = () => { if (timer) clearInterval(timer); timer = null; };
     x.open('POST', url);
     Object.entries(apiHeaders()).forEach(([k, v]) => x.setRequestHeader(k, v));
-    x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
-    x.onload = () => { let body = {}; try { body = JSON.parse(x.responseText); } catch (e) { /* not JSON */ } resolve({ status: x.status, body }); };
-    x.onerror = () => reject(new UserError('We couldn’t reach the server. Check your connection and try again.'));
+    x.upload.onprogress = e => { last = Date.now(); if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    x.upload.onload = () => { last = Date.now(); sent = true; onProgress(1); };
+    x.onload = () => { stop(); let body = {}; try { body = JSON.parse(x.responseText); } catch (e) { /* not JSON */ } resolve({ status: x.status, body }); };
+    x.onerror = () => { stop(); reject(new UserError('We couldn’t reach the server. Check your connection and try again.')); };
+    x.onabort = () => { stop(); reject(new UserError('The upload stopped because no data got through for a while. Check your internet connection and try again.')); };
+    if (stallSec) timer = setInterval(() => { if (x.readyState < 4 && !sent && Date.now() - last > stallSec * 1000) x.abort(); }, 2000);
     x.send(fd);
   });
 }
@@ -1491,6 +1575,16 @@ function uploadForm(url, fd, onProgress) {
    listed as not processed. Results of every part come back one by one. */
 async function serverRun(t, items, o, ctx) {
   if (!CFG.rest || !CFG.backend) throw new NoServer();
+  /* 2.25: straight to the processing server when it can (server 2.9 + https); anything that fails
+     before the first byte is uploaded falls back to the path through WordPress below */
+  const d = directFor(t, items);
+  if (d) {
+    try { return await directRun(t, items, o, ctx, d); }
+    catch (e) { if (!(e instanceof DirectFallback)) throw e; directOff(e.message); if (ctx.files) ctx.files(null); if (ctx.net) ctx.net(false); }
+  }
+  return serverRunV1(t, items, o, ctx);
+}
+async function serverRunV1(t, items, o, ctx) {
   const meta = (CFG.tools || {})[t.id] || {};
   const per = Math.max(1, meta.maxFiles || CFG.maxFiles || 20);
   const cap = Math.max(8 * 1048576, Math.floor((CFG.maxPost || 64 * 1048576) * .9));
@@ -1553,7 +1647,8 @@ async function serverJob(t, items, o, ctx) {
   let up;
   for (let attempt = 1; ; attempt++) {
     try {
-      up = await uploadForm(apiUrl('/jobs/' + t.id), fd, f => ctx.progress(f * .3, items.length ? `Uploading ${Math.round(f * 100)}%` : 'Sending'));
+      if (ctx.net) ctx.net(!!items.length);
+      up = await uploadForm(apiUrl('/jobs/' + t.id), fd, f => ctx.progress(f * .3, !items.length ? 'Sending' : f < 1 ? `Uploading ${Math.round(f * 100)}%` : 'Sending to the processing server…'), CFG.direct ? CFG.direct.stallSec : 60);
     } catch (e) {
       if (attempt >= 3 || (ctx.alive && !ctx.alive())) throw e;
       up = null;
@@ -1564,6 +1659,7 @@ async function serverJob(t, items, o, ctx) {
     await sleep(1500 * attempt);
     if (ctx.alive && !ctx.alive()) throw new Error('cancelled');
   }
+  if (ctx.net) ctx.net(false);
   if (up.status === 503 && /connected/i.test(up.body.error || '')) throw new NoServer();
   if (up.status !== 202) throw new UserError(up.body.error || up.body.message || `The server couldn’t accept this request (error ${up.status}).`);
   const { job, token } = up.body;
@@ -1594,9 +1690,9 @@ async function serverJob(t, items, o, ctx) {
     return [{ name: st.name || 'fileora.txt', blob: new Blob([st.text], { type: 'text/plain' }) }];
   }
   ctx.progress(.92, 'Downloading the result');
-  const r = await fetch(apiUrl('/jobs/' + job + '/file'), { headers, cache: 'no-store' });
-  if (!r.ok) { const b = await r.json().catch(() => ({})); throw new UserError(b.error || 'The result couldn’t be downloaded. Please run the task again.'); }
-  const blob = await r.blob();
+  if (ctx.net) ctx.net(true);
+  const blob = await fetchBlob(apiUrl('/jobs/' + job + '/file'), headers, f => ctx.progress(.92 + .06 * f, `Downloading ${Math.round(f * 100)}%`));
+  if (ctx.net) ctx.net(false);
   /* server 2.8 reports per-file failures; a failed file doesn't stop the others */
   if (Array.isArray(st.failed) && st.failed.length) ctx.failed = (ctx.failed || []).concat(st.failed.map(f => ({ name: f.name, error: f.error })));
   const several = (st.count || 0) > 1 || (st.name === 'fileora-results.zip' && !/zip/.test(t.accept || ''));
@@ -1608,6 +1704,264 @@ async function serverJob(t, items, o, ctx) {
     } catch (e) { /* not readable here: offer the server's ZIP as it is */ }
   }
   return [{ name: st.name, blob, note: st.note || '' }];
+}
+
+/* ---------------- 2.25: direct uploads to the processing server (server 2.9 /v2) ---------------- */
+class DirectFallback extends Error {}
+const MB = 1048576;
+const NET_NOTE = 'File processing speed depends on your internet connection.';
+function directOff(why) {
+  try { sessionStorage.setItem('fo_direct_off', String(Date.now())); } catch (e) { /* private mode */ }
+  if (why) console.warn('Fileora: direct upload not used:', why);
+}
+const sizeOf = it => it.size || (it.file && it.file.size) || 0;
+/* the direct path for this run, or null: needs files, each within the per-file limit, and no recent failure */
+function directFor(t, items) {
+  const d = CFG.direct;
+  if (!d || !d.url || !items.length || !window.FormData) return null;
+  try { const off = +sessionStorage.getItem('fo_direct_off'); if (off && Date.now() - off < 30 * 60000) return null; } catch (e) { /* fine */ }
+  if (items.some(it => sizeOf(it) > d.fileMB * MB)) return null;   /* bigger files: the path through WordPress */
+  return d;
+}
+function directGroups(items, per, cap) {
+  const groups = []; let cur = [], bytes = 0;
+  items.forEach(it => {
+    const n = sizeOf(it);
+    if (cur.length && (cur.length >= per || bytes + n > cap)) { groups.push(cur); cur = []; bytes = 0; }
+    cur.push(it); bytes += n;
+  });
+  if (cur.length) groups.push(cur);
+  return groups;
+}
+const rid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(16) + Math.random().toString(16).slice(2)).replace(/-/g, '');
+async function wpPost(path, body, extra) {
+  return fetch(apiUrl(path), { method: 'POST', headers: apiHeaders(Object.assign({ 'Content-Type': 'application/json' }, extra || {})), body: JSON.stringify(body || {}), cache: 'no-store', credentials: 'same-origin' });
+}
+/* one upload with a watchdog; resolves { status, body } or rejects with .kind = 'network' | 'stall' | 'abort' */
+function directUpload(url, fd, headers, onProgress, stallSec, ctrl) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    let last = Date.now(), sent = 0, timer = null, why = '';
+    const fail = kind => { if (timer) clearInterval(timer); const e = new Error(kind); e.kind = kind; e.sent = sent; reject(e); };
+    x.open('POST', url);
+    Object.entries(headers).forEach(([k, v]) => x.setRequestHeader(k, v));
+    x.upload.onprogress = e => { last = Date.now(); if (e.lengthComputable) { sent = e.loaded; onProgress(e.loaded, e.total); } };
+    x.upload.onload = () => { last = Date.now(); x.__done = true; };
+    x.onload = () => { if (timer) clearInterval(timer); let body = {}; try { body = JSON.parse(x.responseText); } catch (e) { /* not JSON */ } resolve({ status: x.status, body }); };
+    x.onerror = () => fail('network');
+    x.onabort = () => fail(why || 'abort');
+    timer = setInterval(() => { if (!x.__done && Date.now() - last > stallSec * 1000) { why = 'stall'; x.abort(); } }, 1500);
+    if (ctrl) ctrl.abort = () => { why = 'abort'; x.abort(); };
+    x.send(fd);
+  });
+}
+/* GET a file with download progress (when the size is known) */
+async function fetchBlob(url, headers, onProgress) {
+  const r = await fetch(url, { headers, cache: 'no-store' });
+  if (!r.ok) { const b = await r.json().catch(() => ({})); throw new UserError(b.error || 'The result couldn’t be downloaded. Please run the task again.'); }
+  const total = +r.headers.get('content-length') || 0;
+  if (!total || !r.body || !r.body.getReader) return r.blob();
+  const reader = r.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    onProgress(Math.min(1, got / total));
+  }
+  return new Blob(parts, { type: r.headers.get('content-type') || 'application/octet-stream' });
+}
+async function directRun(t, items, o, ctx, d) {
+  const meta = (CFG.tools || {})[t.id] || {};
+  const groups = directGroups(items, Math.max(1, Math.min(d.files, meta.maxFiles || d.files)), d.totalMB * MB);
+  const states = items.map(it => ({ name: it.name, size: sizeOf(it), status: 'waiting', progress: null, error: '' }));
+  const show = () => { if (ctx.files) ctx.files(states); };
+  const outs = [], failed = [];
+  show();
+  for (let g = 0; g < groups.length; g++) {
+    if (ctx.alive && !ctx.alive()) throw new Error('cancelled');
+    const idx = groups[g].map(it => items.indexOf(it));
+    const part = (f, label) => ctx.progress(f < 0 ? -1 : (g + Math.min(1, f)) / groups.length, groups.length > 1 ? `Part ${g + 1} of ${groups.length}: ${label}` : label);
+    try {
+      const r = await directBatch(t, groups[g], o, ctx, d, idx, states, show, part, g === 0);
+      r.outs.forEach(x => outs.push(x));
+      r.failed.forEach(x => failed.push(x));
+    } catch (e) {
+      if (e instanceof DirectFallback || (e && e.message === 'cancelled') || e instanceof NoServer) throw e;
+      const msg = e instanceof UserError ? e.message : friendly(e);
+      idx.forEach(i => { if (states[i].status !== 'ready') { states[i].status = 'failed'; states[i].error = msg; failed.push({ name: items[i].name, error: msg, retry: true }); } });
+      show();
+    }
+  }
+  if (ctx.net) ctx.net(false);
+  ctx.failed = failed;
+  if (!outs.length) {
+    const kinds = [...new Set(failed.map(f => f.error))];
+    throw new UserError(kinds.length === 1 ? kinds[0] : `None of the ${items.length} files could be processed. First problem: ${failed[0].error}`);
+  }
+  return outs;
+}
+async function directTicket(t, files, bytes, first) {
+  let r, body = {};
+  try {
+    let sid = '';
+    try { sid = (window.FileoraTrack && FileoraTrack.sid && FileoraTrack.sid()) || ''; } catch (e) { /* analytics off */ }
+    r = await wpPost('/ticket/' + t.id, { files, bytes, fo_sid: sid });
+    body = await r.json().catch(() => ({}));
+  } catch (e) {
+    if (first) throw new DirectFallback('ticket: network');
+    throw new UserError('We couldn’t reach the website. Check your connection and try again.');
+  }
+  if (r.ok && body.ticket) return body;
+  if ((body.fallback || r.status === 404 || r.status >= 500) && first) throw new DirectFallback('ticket: ' + r.status);
+  throw new UserError(body.error || `The upload couldn’t start (error ${r.status}).`);
+}
+async function directBatch(t, grp, o, ctx, d, idx, states, show, part, first) {
+  const bytes = grp.reduce((s, it) => s + sizeOf(it), 0);
+  const rest = {};
+  Object.entries(o).forEach(([k, v]) => { if ((!v || typeof v !== 'object') && !(t.localOpts && t.localOpts.includes(k))) rest[k] = v; });
+  const idem = rid();
+  const ctrl = {};
+  let cancelHook = () => ctrl.abort && ctrl.abort();
+  if (ctx.onCancel) ctx.onCancel(() => cancelHook());
+  /* ---- upload (up to 3 tries: a stalled or dropped upload starts again with a new ticket, same Idempotency-Key) ---- */
+  let up = null, tk = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (ctx.alive && !ctx.alive()) throw new Error('cancelled');
+    part(-1, attempt > 1 ? 'Starting the upload again…' : 'Preparing the upload…');
+    tk = await directTicket(t, grp.length, bytes, first && attempt === 1);
+    const fd = new FormData();
+    grp.forEach(it => fd.append('files[]', it.file, it.name));
+    fd.append('options', JSON.stringify(rest));
+    idx.forEach(i => { states[i].status = 'uploading'; states[i].progress = 0; });
+    show();
+    if (ctx.net) ctx.net(true);
+    try {
+      up = await directUpload(tk.url.replace(/\/$/, '') + '/v2/batches/' + t.id, fd, { 'X-Fileora-Ticket': tk.ticket, 'Idempotency-Key': idem }, (loaded, total) => {
+        let acc = 0;
+        grp.forEach((it, k) => { const n = sizeOf(it); states[idx[k]].progress = Math.max(0, Math.min(100, Math.round(100 * (loaded - acc) / Math.max(1, n)))); acc += n; });
+        show();
+        part(.35 * loaded / Math.max(1, total), loaded < total ? `Uploading ${Math.round(100 * loaded / Math.max(1, total))}% · ${fmtSize(loaded)} of ${fmtSize(total)}` : 'Checking your files on the server…');
+      }, d.stallSec || 45, ctrl);
+    } catch (e) {
+      if (e.kind === 'abort' || (ctx.alive && !ctx.alive())) throw new Error('cancelled');
+      /* nothing got through on the very first try: CORS not set up, or the server isn't reachable from browsers */
+      if (first && attempt === 1 && e.kind === 'network' && !e.sent) throw new DirectFallback('upload: network before the first byte');
+      if (attempt === 3) throw new UserError(e.kind === 'stall' ? 'The upload stopped because no data got through for a while. Check your internet connection and try again.' : 'The connection to the processing server was lost during the upload. Check your internet connection and try again.');
+      await sleep(1200 * attempt);
+      continue;
+    }
+    if (up.status === 202 || up.status === 200) break;
+    if (up.status === 401 && attempt < 3) continue;            /* ticket used or expired: a new one */
+    if ((up.status === 502 || up.status === 504 || up.status === 0) && attempt < 3) { await sleep(1500 * attempt); continue; }
+    if (up.status === 503 && first && attempt === 1 && /connected|set up/i.test(up.body.error || '')) throw new DirectFallback('server not set up');
+    throw new UserError(up.body.error || `The server couldn’t accept these files (error ${up.status}).`);
+  }
+  if (ctx.net) ctx.net(false);
+  const base = tk.url.replace(/\/$/, '');
+  const { batch_id: id, token, jobs } = up.body;
+  const hdr = { 'X-Fileora-Token': token };
+  wpPost(`/batches/${id}/record`, {}, hdr).catch(() => {});   /* Processing Tasks on the website (the 5-minute sync catches it otherwise) */
+  try { sessionStorage.setItem('fo_last_' + t.id, JSON.stringify({ url: base, id, token, names: grp.map(it => it.name), at: Date.now() })); } catch (e) { /* fine */ }
+  cancelHook = () => {
+    wpPost(`/batches/${id}/cancel`, {}, hdr).then(r => { if (!r.ok) throw new Error(); }).catch(() => fetch(`${base}/v2/batches/${id}`, { method: 'DELETE', headers: hdr }).catch(() => {}));
+    try { sessionStorage.removeItem('fo_last_' + t.id); } catch (e) { /* fine */ }
+  };
+  /* the server makes one job per file for most tools, one job for all files for the others */
+  const jobOf = k => (jobs.length === grp.length ? jobs[k] : jobs[0]) || {};
+  idx.forEach(i => { states[i].status = 'queued'; states[i].progress = null; });
+  show();
+  const res = await directFollow(t, base, id, hdr, ctx, idx, states, show, part, jobOf, grp.length);
+  wpPost(`/batches/${id}/done`, {}, hdr).then(r => { if (!r.ok) throw new Error(); }).catch(() => fetch(`${base}/v2/batches/${id}`, { method: 'DELETE', headers: hdr }).catch(() => {}));
+  try { sessionStorage.removeItem('fo_last_' + t.id); } catch (e) { /* fine */ }
+  return res;
+}
+/* polls the batch, then downloads every finished file (also used to recover a batch after a reload) */
+async function directFollow(t, base, id, hdr, ctx, idx, states, show, part, jobOf, count) {
+  const started = Date.now();
+  let b = {}, wait = 700, misses = 0;
+  const label = { queued: 'queued', processing: 'processing', completed: 'ready', failed: 'failed', cancelled: 'failed', expired: 'failed' };
+  for (;;) {
+    await sleep(wait);
+    wait = Math.min(2500, wait + 250);
+    if (ctx.alive && !ctx.alive()) throw new Error('cancelled');
+    let r;
+    try { r = await fetch(`${base}/v2/batches/${id}?t=${Date.now()}`, { headers: hdr, cache: 'no-store' }); }
+    catch (e) { if (++misses > 25) throw new UserError('We lost the connection to the processing server. Please run the task again.'); part(-1, 'Reconnecting…'); continue; }
+    b = await r.json().catch(() => ({}));
+    if (r.status === 404) throw new UserError(b.error || 'These files have expired on the server. Please run the task again.');
+    if (!r.ok) { if (++misses > 25) throw new UserError(b.error || 'We lost track of these files. Please run the task again.'); continue; }
+    misses = 0;
+    const files = b.files || [];
+    for (let k = 0; k < count; k++) {
+      const f = files.find(x => x.job_id === jobOf(k).job_id) || {};
+      const st = states[idx[k]];
+      st.status = label[f.status] || st.status;
+      st.progress = f.status === 'processing' ? f.progress : f.status === 'completed' ? 100 : null;
+      st.error = f.error || '';
+      st.retry = !!f.retryable;
+    }
+    show();
+    const done = files.filter(f => f.status === 'completed').length, total = files.length || 1;
+    if (!['queued', 'processing'].includes(b.status)) break;
+    const queued = files.every(f => f.status === 'queued');
+    part(.35 + .5 * (b.progress || 0) / 100, queued ? 'Waiting in line on the processing server' : `${t.verb} on the server${total > 1 ? ` · ${done} of ${total} done` : ''}`);
+    if (Date.now() - started > 30 * 60000) throw new UserError('This is taking too long. Try a smaller file.');
+  }
+  /* ---- downloads ---- */
+  const outs = [], failed = [], ready = (b.files || []).filter(f => f.status === 'completed');
+  const seen = new Set();
+  for (let k = 0; k < count; k++) {
+    const f = (b.files || []).find(x => x.job_id === jobOf(k).job_id) || {};
+    if (f.status !== 'completed' && f.job_id && !seen.has(f.job_id)) { seen.add(f.job_id); failed.push({ name: states[idx[k]].name, error: f.error || (f.status === 'cancelled' ? 'Cancelled' : 'This file couldn’t be processed.'), retry: !!f.retryable }); }
+  }
+  let n = 0;
+  if (ctx.net) ctx.net(true);
+  for (const f of ready) {
+    if (ctx.alive && !ctx.alive()) throw new Error('cancelled');
+    n++;
+    const res = f.result || {};
+    if (res.kind === 'text' && typeof res.text === 'string') {
+      ctx.result = { md: res.text, title: t.textTitle || 'Your text is ready' };
+      outs.push({ name: res.name || 'fileora.txt', blob: new Blob([res.text], { type: 'text/plain' }) });
+      continue;
+    }
+    const step = `Downloading ${ready.length > 1 ? `${n} of ${ready.length}` : 'the result'}`;
+    part(.85 + .15 * (n - 1) / ready.length, step);
+    const blob = await fetchBlob(`${base}/v2/jobs/${f.job_id}/file`, hdr, p => part(.85 + .15 * (n - 1 + p) / ready.length, `${step} · ${Math.round(p * 100)}%`)).catch(e => { failed.push({ name: f.name || res.name, error: e.message || 'The result couldn’t be downloaded.' }); return null; });
+    if (!blob) continue;
+    if ((res.count || 0) > 1) {
+      try { const parts = await unzipResults(blob, res); if (parts.length) { parts.forEach(x => outs.push(x)); continue; } } catch (e) { /* offer the ZIP as it is */ }
+    }
+    outs.push({ name: res.name || 'fileora-result', blob, note: res.note || '' });
+  }
+  if (ctx.net) ctx.net(false);
+  return { outs, failed };
+}
+/* 2.25: results of a run that was still on the server when the page was reloaded or closed */
+function savedBatch(toolId) {
+  try {
+    const s = JSON.parse(sessionStorage.getItem('fo_last_' + toolId) || 'null');
+    if (s && s.id && Date.now() - s.at < 55 * 60000) return s;
+    sessionStorage.removeItem('fo_last_' + toolId);
+  } catch (e) { /* fine */ }
+  return null;
+}
+async function directResume(t, saved, ctx) {
+  const hdr = { 'X-Fileora-Token': saved.token };
+  const r = await fetch(`${saved.url}/v2/batches/${saved.id}?t=${Date.now()}`, { headers: hdr, cache: 'no-store' }).catch(() => null);
+  if (!r || !r.ok) { try { sessionStorage.removeItem('fo_last_' + t.id); } catch (e) { /* fine */ } throw new UserError('Those files have expired on the server. Please run the task again.'); }
+  const b = await r.json();
+  const jobs = b.files || [];
+  const states = jobs.map(f => ({ name: f.name || 'file', size: f.size || 0, status: 'queued', progress: null, error: '' }));
+  const show = () => { if (ctx.files) ctx.files(states); };
+  const idx = jobs.map((_, i) => i);
+  const res = await directFollow(t, saved.url, saved.id, hdr, ctx, idx, states, show, (f, l) => ctx.progress(f, l), k => jobs[k], jobs.length);
+  wpPost(`/batches/${saved.id}/done`, {}, hdr).catch(() => {});
+  try { sessionStorage.removeItem('fo_last_' + t.id); } catch (e) { /* fine */ }
+  ctx.failed = res.failed;
+  if (!res.outs.length) throw new UserError(res.failed.length ? res.failed[0].error : 'No file was ready.');
+  return res.outs;
 }
 
 /* ---- 90-boot.js ---- */

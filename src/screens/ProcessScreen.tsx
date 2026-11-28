@@ -26,9 +26,9 @@ import { afterTask, prepareInterstitial } from '../ads/ads';
 import { toolById } from '../data/tools';
 import { call, EngineError, Item, readOutput, RunResult } from '../engine/engine';
 import { useToolSession } from '../engine/useToolSession';
-import { runServerTool, JobFile, JobStatus, NeedPassword, SERVER_BATCH } from '../lib/serverJob';
+import { forgetJob, JobFile, JobResult, JobStatus, NeedPassword, resumeServerTool, runServerTool, SavedJob, savedJob, SERVER_BATCH, ServerProgress } from '../lib/serverJob';
 import Dialog from '../components/Dialog';
-import { uiConfig } from '../remote/remote';
+import { remote, settingShown, uiConfig } from '../remote/remote';
 import { Accept, pickFiles, Picked } from '../lib/pick';
 import { takePhoto } from '../lib/capture';
 import { saveResult, stamp } from '../lib/output';
@@ -73,6 +73,9 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
   const [opening, setOpening] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [serverLabel, setServerLabel] = useState<string | null>(null);
+  // 1.2.5: how far a server task is (upload / waiting / on the server / download), and a task from earlier
+  const [serverProg, setServerProg] = useState<ServerProgress | null>(null);
+  const [saved, setSaved] = useState<SavedJob | null>(null);
   // a locked PDF on a server tool: ask for its password and run again (plugin 2.18 / server 2.5)
   const [pwAsk, setPwAsk] = useState<string | null>(null);
   const pdfPw = useRef('');
@@ -83,6 +86,17 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
   const rev = useRef('');
   const preloaded = useRef(false);
   const keepGoing = useKeepGoing();
+
+  // 1.2.5: a task sent before the app was closed may still have its result on the server
+  useEffect(() => {
+    let live = true;
+    savedJob(params.tool)
+      .then(j => live && setSaved(j))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [params.tool]);
 
   useEffect(() => {
     prepareInterstitial();
@@ -184,6 +198,88 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
       end();
     }
   };
+  /** 1.2.5: what a server task is doing, from its status (server 2.9 sends the step and, when measured, a percentage) */
+  const statusLabel = (s: JobStatus) =>
+    s.status === 'queued'
+      ? s.ahead
+        ? tr('Waiting in line, {n} ahead of you', { n: s.ahead })
+        : tr('Waiting in line')
+      : s.status === 'running'
+        ? s.stage === 'packaging'
+          ? tr('Packing the results…')
+          : tr('{verb} on the server…', { verb: tr(def?.verb ?? 'Working') }) +
+            (typeof s.percent === 'number' && s.percent > 0 ? ` ${s.percent}%` : s.progress && s.progress.total > 1 ? ` ${s.progress.done + 1}/${s.progress.total}` : '')
+        : tr('Downloading the result…');
+  /** Upload and download progress (they depend on the phone's internet connection). */
+  const showProg = (p: ServerProgress, pre = '') => {
+    setServerProg(p);
+    if (p.phase === 'upload')
+      setServerLabel(
+        pre +
+          (p.f !== null && p.f < 1
+            ? tr('Uploading {p}%', { p: Math.round(p.f * 100) }) + (p.total ? ` · ${formatBytes(p.sent ?? 0)} / ${formatBytes(p.total)}` : '')
+            : tr('Checking your files on the server…')),
+      );
+    else if (p.phase === 'download') setServerLabel(pre + (p.f !== null ? tr('Downloading the result… {p}%', { p: Math.round(p.f * 100) }) : tr('Downloading the result…')));
+  };
+  type ServerAcc = { files: FileRec[]; zips: { rec: FileRec; count: number }[]; failed: { name: string; error: string }[]; notes: Record<string, string>; bytesIn: number };
+  /** Saves one server result (a file, two files, or a ZIP) like the app always did; returns its text, if any. */
+  const keepServerResult = async (res: JobResult, pi: number, nParts: number, acc: ServerAcc): Promise<string | undefined> => {
+    setServerLabel('Saving…');
+    setServerProg(null);
+    acc.failed.push(...(res.failed ?? []));
+    if (res.zip) {
+      const zname = `fileora-${tool!.id}-${stamp()}${nParts > 1 ? `-part-${pi + 1}` : ''}.zip`;
+      acc.zips.push({ rec: await saveResult({ name: zname, fromPath: res.zip.path, move: true, mime: 'application/zip', tool: tool!.id, bytesIn: acc.bytesIn, log: pi === 0 }), count: res.zip.count });
+    } else {
+      for (const [n, f] of (res.files ?? [{ path: res.path, name: res.name, note: res.note }]).entries()) {
+        const rec = await saveResult({ name: f.name, fromPath: f.path, move: true, tool: tool!.id, bytesIn: acc.bytesIn, log: pi === 0 && n === 0 });
+        acc.files.push(rec);
+        if (f.note) acc.notes[rec.id] = f.note;
+      }
+    }
+    return res.text;
+  };
+  /** 1.2.5: "Get the results" for a task sent before the app was closed. */
+  const runResume = async () => {
+    const job = saved;
+    if (!job || working || !tool) return;
+    const signal = { cancelled: false };
+    cancel.current = signal;
+    setSaved(null);
+    setWorking(true);
+    setServerLabel(tr('Waiting in line'));
+    setServerProg({ phase: 'queued', f: null });
+    const end = task.start();
+    try {
+      const acc: ServerAcc = { files: [], zips: [], failed: [], notes: {}, bytesIn: 0 };
+      const res = await resumeServerTool(job, st => !signal.cancelled && setServerLabel(statusLabel(st)), signal, p => !signal.cancelled && showProg(p));
+      const text = await keepServerResult(res, 0, 1, acc);
+      setWorking(false);
+      const ready = acc.files.length || acc.zips.reduce((n, z) => n + z.count, 0);
+      setDone({ title: text ? 'Your text is ready' : ready > 1 ? tr('{n} files are ready', { n: ready }) : 'Your file is ready', files: acc.files, notes: acc.notes, extra: text ? { md: text, title: 'Your text is ready' } : null, zips: acc.zips, failed: acc.failed });
+      if (acc.files.length === 1 && !acc.zips.length && !acc.failed.length && !text) setSingle(acc.files[0]);
+    } catch (e) {
+      setWorking(false);
+      if (signal.cancelled) return;
+      failAlert(e instanceof Error ? e.message : String(e));
+    } finally {
+      end();
+    }
+  };
+  /** 1.2.5: an error message with "Report a problem" (when App Center accepts reports from the app) */
+  const failAlert = (m: string) => {
+    const canReport = !!remote.get().config?.report && settingShown('report');
+    Alert.alert(
+      `${tool!.name} didn’t work`,
+      m,
+      canReport ? [{ text: 'Report a problem', onPress: () => nav.navigate('Report', { tool: tool!.id, error: m.slice(0, 255) }) }, { text: 'OK', style: 'cancel' }] : undefined,
+    );
+  };
+  const forgetSaved = () => {
+    if (saved) forgetJob(saved.job).catch(() => {});
+    setSaved(null);
+  };
   const runTask = async () => {
     if (!def || !S.sid.current) return;
     const sid = S.sid.current;
@@ -192,6 +288,7 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
     cancel.current = signal;
     setWorking(true);
     setServerLabel(null);
+    setServerProg(null);
     S.setProgress({ f: 0, label: def.server ? 'Getting the files ready' : 'Getting ready' });
     try {
       const r = await call<RunResult>('run', { sid }, 30 * 60000);
@@ -209,39 +306,29 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
           up.push({ uri: p, name: u.name, mime: u.type });
         }
         setServerLabel('Uploading…');
-        const label = (s: JobStatus) =>
-          s.status === 'queued' ? (s.ahead ? tr('Waiting in line, {n} ahead of you', { n: s.ahead }) : 'Waiting in line') : s.status === 'running' ? tr('{verb} on the server…', { verb: tr(def.verb) }) + (s.progress && s.progress.total > 1 ? ` ${s.progress.done + 1}/${s.progress.total}` : '') : 'Downloading the result…';
+        setServerProg({ phase: 'upload', f: 0 });
         const options = { ...(r.options ?? {}), ...(pdfPw.current ? { opw: pdfPw.current } : {}) };
         // 2.21: big selections go in parts (the server takes up to SERVER_BATCH files per task); a part
         // that fails doesn't stop the others. 1–2 results are saved one by one, 3 or more as a ZIP.
         const parts: JobFile[][] = [];
         for (let i = 0; i < up.length; i += SERVER_BATCH) parts.push(up.slice(i, i + SERVER_BATCH));
         if (!parts.length) parts.push([]);
+        const acc = { files, zips, failed, notes, bytesIn };
         for (const [pi, part] of parts.entries()) {
-          const partLabel = (s: JobStatus) => (parts.length > 1 ? `${pi + 1}/${parts.length} · ` : '') + label(s);
+          const pre = parts.length > 1 ? `${pi + 1}/${parts.length} · ` : '';
           let res;
           try {
-            res = await runServerTool(tool.id, part, options, st => !signal.cancelled && setServerLabel(partLabel(st)), signal, r.url);
+            res = await runServerTool(tool.id, part, options, st => !signal.cancelled && setServerLabel(pre + statusLabel(st)), signal, r.url, p => !signal.cancelled && showProg(p, pre));
           } catch (e) {
             if (parts.length === 1 || e instanceof NeedPassword || signal.cancelled) throw e;
             const m = e instanceof Error ? e.message : String(e);
             part.forEach(f => failed.push({ name: f.name, error: m }));
             continue;
           }
-          setServerLabel('Saving…');
-          failed.push(...(res.failed ?? []));
-          if (res.zip) {
-            const zname = `fileora-${tool.id}-${stamp()}${parts.length > 1 ? `-part-${pi + 1}` : ''}.zip`;
-            zips.push({ rec: await saveResult({ name: zname, fromPath: res.zip.path, move: true, mime: 'application/zip', tool: tool.id, bytesIn, log: pi === 0 }), count: res.zip.count });
-          } else {
-            for (const [n, f] of (res.files ?? [{ path: res.path, name: res.name, note: res.note }]).entries()) {
-              const rec = await saveResult({ name: f.name, fromPath: f.path, move: true, tool: tool.id, bytesIn, log: pi === 0 && n === 0 });
-              files.push(rec);
-              if (f.note) notes[rec.id] = f.note;
-            }
-          }
-          if (res.text) extra = { md: res.text, title: r.textTitle || 'Your text is ready' };
+          const text = await keepServerResult(res, pi, parts.length, acc);
+          if (text) extra = { md: text, title: r.textTitle || 'Your text is ready' };
         }
+        failed = acc.failed;
         if (!files.length && !zips.length) throw new Error(failed[0]?.error ?? 'The server couldn’t process these files.');
       } else {
         const outs = r.outputs ?? [];
@@ -289,7 +376,7 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
         setPwAsk(m);
         return;
       }
-      Alert.alert(`${tool.name} didn’t work`, m);
+      failAlert(m);
     }
   };
   const stop = () => {
@@ -514,6 +601,10 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
     );
   };
 
+  // 1.2.5: a server task's own progress (upload, server percentage, download), or a moving bar
+  const barF = serverLabel !== null ? (serverProg && serverProg.f !== null ? serverProg.f : null) : !S.progress || S.progress.f < 0 ? null : S.progress.f;
+  // the internet note only while files go up or come down
+  const netPhase = !onDevice && !!serverProg && (serverProg.phase === 'upload' || serverProg.phase === 'download');
   const shownOpts = (def?.opts ?? []).filter(f => f.id && state?.show[f.id] !== false && f.id !== 'url' && !(def?.code && f.id === 'html'));
   const progress = S.progress;
 
@@ -546,6 +637,24 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
           />
         ) : (
           <>
+            {saved && !working && (
+              <Appear duration={300} style={[styles.note, { backgroundColor: theme.accent + '1F', borderColor: theme.accent + '55' }]}>
+                <Icon name="cloud" size={20} color={theme.accentInk} />
+                <View style={[styles.flex, styles.resumeBody]}>
+                  <Text style={[type.bodySm, { color: theme.ink }]}>
+                    {tr('Your task from earlier ({names}) may still have its result on the server.', { names: saved.names.slice(0, 2).join(', ') + (saved.names.length > 2 ? '…' : '') })}
+                  </Text>
+                  <View style={styles.resumeRow}>
+                    <PressableScale onPress={runResume} accessibilityRole="button" style={[styles.resumeBtn, { backgroundColor: theme.accent }]}>
+                      <Text style={[type.button, { color: theme.onAccent }]}>Get the results</Text>
+                    </PressableScale>
+                    <PressableScale onPress={forgetSaved} accessibilityRole="button" hitSlop={8}>
+                      <Text style={[type.button, { color: theme.link }]}>Dismiss</Text>
+                    </PressableScale>
+                  </View>
+                </View>
+              </Appear>
+            )}
             <Appear duration={350} style={[styles.where, { backgroundColor: theme.surface, borderColor: theme.line }]}>
               <Icon name={onDevice ? 'phone' : 'cloud'} size={20} color={onDevice ? theme.accent : theme.link} />
               <Text style={[type.bodySm, styles.flex, { color: theme.ink2 }]}>
@@ -611,14 +720,20 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
                 ) : (
                   <>
                     <View style={[styles.bar, { backgroundColor: theme.surface2 }]}>
-                      {serverLabel || !progress || progress.f < 0 ? (
+                      {barF === null ? (
                         <ActivityIndicator color={theme.accent} />
                       ) : (
-                        <View style={[styles.barFill, { width: `${Math.round(Math.min(1, Math.max(0.04, progress.f)) * 100)}%`, backgroundColor: theme.accent }]} />
+                        <View style={[styles.barFill, { width: `${Math.round(Math.min(1, Math.max(0.04, barF)) * 100)}%`, backgroundColor: theme.accent }]} />
                       )}
                     </View>
                     <Text style={[type.bodySm, styles.center, { color: theme.ink2 }]}>{serverLabel ?? progress?.label ?? ''}</Text>
                   </>
+                )}
+                {netPhase && (
+                  <View style={styles.netRow} accessibilityRole="text">
+                    <Icon name="cloud" size={14} color={theme.muted} />
+                    <Text style={[type.caption, { color: theme.muted }]}>File processing speed depends on your internet connection.</Text>
+                  </View>
                 )}
                 <Text style={[type.caption, styles.center, { color: theme.muted }]}>{onDevice ? 'Keep Fileora open until it finishes.' : 'Your files are processed securely, then deleted.'}</Text>
                 <PressableScale onPress={stop} accessibilityRole="button" hitSlop={8}>
@@ -685,6 +800,10 @@ const styles = StyleSheet.create({
   plainText: { fontFamily: undefined, fontSize: 16, lineHeight: 23 },
   code: { borderWidth: 1, borderRadius: 14, padding: 12, minHeight: 240, maxHeight: 420, fontSize: 13, fontFamily: 'monospace' },
   note: { flexDirection: 'row', gap: 10, borderWidth: 1, borderRadius: 14, padding: 12, alignItems: 'flex-start' },
+  netRow: { flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center', flexWrap: 'wrap' },
+  resumeBody: { gap: 10 },
+  resumeRow: { flexDirection: 'row', alignItems: 'center', gap: 16, flexWrap: 'wrap' },
+  resumeBtn: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 9 },
   opts: { gap: 16, marginTop: 4 },
   goBusy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   go: { minHeight: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginTop: 6 },

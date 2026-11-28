@@ -11,9 +11,64 @@ jest.mock('react-native-blob-util', () => ({
 }));
 jest.mock('../src/config', () => ({ SITE: 'https://www.example.in' }));
 jest.mock('../src/remote/remote', () => ({ apiBase: () => 'https://api.example.in' }));
-jest.mock('../src/store/files', () => ({ safeName: (n: string) => n, stripScheme: (p: string) => p }));
+jest.mock('../src/store/files', () => ({ DATA: '/data', safeName: (n: string) => n, stripScheme: (p: string) => p }));
+const savedFile: { data: unknown } = { data: null };
+jest.mock('../src/lib/safeFile', () => ({
+  onFlush: () => {},
+  readJsonSafe: async () => savedFile.data,
+  writeJsonSafe: async (_p: string, d: unknown) => {
+    savedFile.data = d;
+  },
+}));
 
-import { runServerTool, jobBases, NeedPassword } from '../src/lib/serverJob';
+import { runServerTool, jobBases, NeedPassword, resumeServerTool, savedJob, ServerProgress } from '../src/lib/serverJob';
+
+const realSetInterval = globalThis.setInterval.bind(globalThis);
+
+/**
+ * app 1.2.5: uploads go through XMLHttpRequest (upload progress + watchdog). This stand-in answers
+ * from the same mocked fetch, so every test sees one list of calls. stall = never answers.
+ */
+let xhrCount = 0;
+let stallFirst = 0;
+class FakeXHR {
+  status = 0;
+  responseText = '';
+  upload: { onprogress?: (e: { lengthComputable: boolean; loaded: number; total: number }) => void } = {};
+  onload?: () => void;
+  onerror?: () => void;
+  onabort?: () => void;
+  private url = '';
+  private method = 'GET';
+  private aborted = false;
+  open(method: string, url: string) {
+    this.method = method;
+    this.url = url;
+  }
+  setRequestHeader() {}
+  abort() {
+    if (this.aborted) return;
+    this.aborted = true;
+    this.onabort?.();
+  }
+  send() {
+    const n = ++xhrCount;
+    if (n <= stallFirst) return; // stalls: no progress, no answer (the watchdog aborts it)
+    Promise.resolve().then(async () => {
+      try {
+        this.upload.onprogress?.({ lengthComputable: true, loaded: 50, total: 100 });
+        this.upload.onprogress?.({ lengthComputable: true, loaded: 100, total: 100 });
+        const r = (await (globalThis as unknown as { fetch: (u: string, i: { method: string }) => Promise<{ status: number; json: () => Promise<unknown> }> }).fetch(this.url, { method: this.method })) as { status: number; json: () => Promise<unknown> };
+        this.status = r.status;
+        this.responseText = JSON.stringify(await r.json());
+        this.onload?.();
+      } catch {
+        this.onerror?.();
+      }
+    });
+  }
+}
+(globalThis as unknown as { XMLHttpRequest: unknown }).XMLHttpRequest = FakeXHR;
 
 type Call = { url: string; method: string };
 function mockFetch(answers: ((c: Call) => { status: number; body?: unknown } | undefined)[]) {
@@ -32,7 +87,12 @@ function mockFetch(answers: ((c: Call) => { status: number; body?: unknown } | u
 const file = [{ uri: '/tmp/a.docx', name: 'a.docx', mime: 'application/msword' }];
 const FastTimers = () => jest.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void) => { fn(); return 0; }) as unknown as typeof setTimeout);
 
-beforeEach(() => FastTimers());
+beforeEach(() => {
+  FastTimers();
+  xhrCount = 0;
+  stallFirst = 0;
+  savedFile.data = null;
+});
 afterEach(() => jest.restoreAllMocks());
 
 test('gateway off (404 "Not found.") -> the website runs the task, first try', async () => {
@@ -66,4 +126,50 @@ test('a first connection that fails is tried again', async () => {
   ]);
   const res = await runServerTool('pdf2word', file, {}, () => {});
   expect(res.name).toBe('b.pdf');
+});
+
+test('reports upload progress, the server percentage, and forgets the task when done', async () => {
+  mockFetch([
+    c => (c.method === 'POST' ? { status: 202, body: { job: 'j4', token: 't4' } } : undefined),
+    c => (c.url.includes('/jobs/j4?') ? { status: 200, body: { status: 'done', name: 'c.pdf', kind: 'file', stage: 'done', percent: 100 } } : undefined),
+  ]);
+  const seen: ServerProgress[] = [];
+  const res = await runServerTool('pdf2word', file, {}, () => {}, undefined, undefined, p => seen.push(p));
+  expect(res.name).toBe('c.pdf');
+  expect(seen.filter(p => p.phase === 'upload').map(p => p.f)).toEqual([0, 0.5, 1]);
+  expect(seen.some(p => p.phase === 'processing' && p.f === 1)).toBe(true);
+  expect(seen.some(p => p.phase === 'download')).toBe(true);
+  expect(await savedJob('pdf2word')).toBeNull();
+});
+
+test('a stalled upload is started again (watchdog)', async () => {
+  let t = 1_000_000_000_000;
+  jest.spyOn(Date, 'now').mockImplementation(() => (t += 20000));
+  jest.spyOn(globalThis, 'setInterval').mockImplementation(((fn: () => void) => realSetInterval(fn, 2)) as unknown as typeof setInterval);
+  stallFirst = 1; // the first upload stalls; the next try (the website, or its second try) works
+  mockFetch([
+    c => (c.method === 'POST' ? { status: 202, body: { job: 'j5', token: 't5' } } : undefined),
+    c => (c.url.includes('/jobs/j5?') ? { status: 200, body: { status: 'done', name: 'd.pdf', kind: 'file' } } : undefined),
+  ]);
+  const res = await runServerTool('pdf2word', file, {}, () => {});
+  expect(res.name).toBe('d.pdf');
+  expect(xhrCount).toBe(2);
+});
+
+test('a task from earlier: its result can be fetched again (Get the results)', async () => {
+  savedFile.data = [{ base: 'https://api.example.in/app/v1', job: 'j6', token: 't6', tool: 'ocr', names: ['scan.pdf'], at: Date.now() }];
+  const saved = await savedJob('ocr');
+  expect(saved?.job).toBe('j6');
+  mockFetch([c => (c.url.includes('/jobs/j6?') ? { status: 200, body: { status: 'done', name: 'scan-ocr.pdf', kind: 'file' } } : undefined)]);
+  const res = await resumeServerTool(saved!, () => {});
+  expect(res.name).toBe('scan-ocr.pdf');
+  expect(await savedJob('ocr')).toBeNull();
+});
+
+test('a task from earlier that the server no longer has: a clear message, and it is forgotten', async () => {
+  savedFile.data = [{ base: 'https://api.example.in/app/v1', job: 'j7', token: 't7', tool: 'ocr', names: ['scan.pdf'], at: Date.now() }];
+  const saved = await savedJob('ocr');
+  mockFetch([c => (c.url.includes('/jobs/j7?') ? { status: 404, body: { error: 'Not found.' } } : undefined)]);
+  await expect(resumeServerTool(saved!, () => {})).rejects.toThrow('no longer on the server');
+  expect(await savedJob('ocr')).toBeNull();
 });

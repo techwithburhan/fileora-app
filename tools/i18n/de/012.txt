@@ -1,0 +1,34 @@
+1414|Deine Dateien werden auf dem Server geprüft…
+1415|Beschreib es
+1416|Ausblenden
+1417|Ergebnis wird heruntergeladen… {p} %
+1418|E-Mail (optional)
+1419|Die Verarbeitungsgeschwindigkeit hängt von deiner Internetverbindung ab.
+1420|Ergebnisse abrufen
+1421|Idee
+1422|Nur, um dir zu antworten
+1423|Ergebnisse werden gepackt…
+1424|Bitte prüfe die E-Mail-Adresse oder lass das Feld leer.
+1425|Bitte beschreib das Problem in ein paar Worten.
+1426|Veröffentlicht
+1427|Problem melden
+1428|Meldung senden
+1429|Wird gesendet…
+1430|Mit der Meldung gesendet: die App-Version und die Systemversion deines Telefons. Kein Konto und keine Dateien.
+1431|Etwas hat nicht funktioniert
+1432|Funktioniert etwas nicht? Sag es dem Fileora-Team
+1433|Erzähl uns, was passiert ist. Deine Meldung geht an das Fileora-Team. Deine Dateien werden nicht mitgesendet.
+1434|Danke. Deine Meldung wurde gesendet.
+1435|Dieses Ergebnis ist nicht mehr auf dem Server. Bitte führe die Aufgabe erneut aus.
+1436|Die App wurde geschlossen
+1437|Das Ergebnis stimmt nicht
+1438|Der Server konnte diese Dateien nicht verarbeiten.
+1439|Der Upload wurde angehalten, weil eine Weile keine Daten übertragen wurden. Prüfe deine Internetverbindung und versuch es noch einmal.
+1440|Tool: {tool}
+1441|Wird hochgeladen {p} %
+1442|Die Verbindung zum Server wurde unterbrochen. Dein Ergebnis kann noch eine Weile abgerufen werden: Öffne dieses Tool erneut und tippe auf „Ergebnisse abrufen“.
+1443|Was hast du gemacht und was ist schiefgelaufen? Bitte keine Passwörter oder persönlichen Daten angeben.
+1444|Was ist passiert?
+1445|Deine Meldung konnte nicht gesendet werden (Fehler {code}). Bitte versuch es noch einmal.
+1446|Deine Meldung konnte nicht gesendet werden. Prüfe deine Internetverbindung und versuch es noch einmal.
+1447|Das Ergebnis deiner früheren Aufgabe ({names}) ist vielleicht noch auf dem Server.

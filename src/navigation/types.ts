@@ -40,6 +40,8 @@ export type RootStackParamList = {
   Alert: { id: string };
   /** app 1.2.2: Settings → App updates (installed vs latest version) */
   Update: undefined;
+  /** app 1.2.5: Report a problem (Settings, or a tool's error message: tool id and the error) */
+  Report: { tool?: string; error?: string } | undefined;
 };
 
 declare global {
