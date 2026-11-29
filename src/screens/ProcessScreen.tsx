@@ -26,6 +26,8 @@ import { afterTask, prepareInterstitial } from '../ads/ads';
 import { toolById } from '../data/tools';
 import { call, EngineError, Item, readOutput, RunResult } from '../engine/engine';
 import { useToolSession } from '../engine/useToolSession';
+import FileRows from '../components/FileRows';
+import { applyProgress, applyStatus, failPart, FileRow, finishPart, newRows } from '../lib/fileRows';
 import { forgetJob, JobFile, JobResult, JobStatus, NeedPassword, resumeServerTool, runServerTool, SavedJob, savedJob, SERVER_BATCH, ServerProgress } from '../lib/serverJob';
 import Dialog from '../components/Dialog';
 import { remote, settingShown, uiConfig } from '../remote/remote';
@@ -76,6 +78,8 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
   // 1.2.5: how far a server task is (upload / waiting / on the server / download), and a task from earlier
   const [serverProg, setServerProg] = useState<ServerProgress | null>(null);
   const [saved, setSaved] = useState<SavedJob | null>(null);
+  // 1.2.6: one row per file while a server task works (like the website)
+  const [rows, setRows] = useState<FileRow[]>([]);
   // a locked PDF on a server tool: ask for its password and run again (plugin 2.18 / server 2.5)
   const [pwAsk, setPwAsk] = useState<string | null>(null);
   const pdfPw = useRef('');
@@ -250,10 +254,25 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
     setWorking(true);
     setServerLabel(tr('Waiting in line'));
     setServerProg({ phase: 'queued', f: null });
+    const idx = job.names.map((_, k) => k);
+    setRows(newRows(job.names.map(name => ({ name }))));
     const end = task.start();
     try {
       const acc: ServerAcc = { files: [], zips: [], failed: [], notes: {}, bytesIn: 0 };
-      const res = await resumeServerTool(job, st => !signal.cancelled && setServerLabel(statusLabel(st)), signal, p => !signal.cancelled && showProg(p));
+      const res = await resumeServerTool(
+        job,
+        st => {
+          if (signal.cancelled) return;
+          setServerLabel(statusLabel(st));
+          setRows(rw => applyStatus(rw, idx, st));
+        },
+        signal,
+        p => {
+          if (signal.cancelled) return;
+          showProg(p);
+          setRows(rw => applyProgress(rw, idx, p));
+        },
+      );
       const text = await keepServerResult(res, 0, 1, acc);
       setWorking(false);
       const ready = acc.files.length || acc.zips.reduce((n, z) => n + z.count, 0);
@@ -289,6 +308,7 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
     setWorking(true);
     setServerLabel(null);
     setServerProg(null);
+    setRows([]);
     S.setProgress({ f: 0, label: def.server ? 'Getting the files ready' : 'Getting ready' });
     try {
       const r = await call<RunResult>('run', { sid }, 30 * 60000);
@@ -299,12 +319,16 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
       const notes: Record<string, string> = {};
       let extra: RunResult['result'] = r.result ?? null;
       if (r.server) {
-        const up = (r.fids ?? []).map(fid => S.fileFor(fid)).filter((f): f is NonNullable<typeof f> => !!f).map(f => ({ uri: f.path, name: f.name, mime: f.mime }));
+        const picked = (r.fids ?? []).map(fid => S.fileFor(fid)).filter((f): f is NonNullable<typeof f> => !!f);
+        const up = picked.map(f => ({ uri: f.path, name: f.name, mime: f.mime }));
+        const sizes = picked.map(f => f.size || 0);
         for (const u of r.upload ?? []) {
           const p = `${BlobUtil.fs.dirs.CacheDir}/${Date.now()}-${safeName(u.name)}`;
           await readOutput(u.oid, u.size, p);
           up.push({ uri: p, name: u.name, mime: u.type });
+          sizes.push(u.size || 0);
         }
+        setRows(newRows(up.map((f, i) => ({ name: f.name, size: sizes[i] }))));
         setServerLabel('Uploading…');
         setServerProg({ phase: 'upload', f: 0 });
         const options = { ...(r.options ?? {}), ...(pdfPw.current ? { opw: pdfPw.current } : {}) };
@@ -316,15 +340,34 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
         const acc = { files, zips, failed, notes, bytesIn };
         for (const [pi, part] of parts.entries()) {
           const pre = parts.length > 1 ? `${pi + 1}/${parts.length} · ` : '';
+          const idx = part.map((_, k) => pi * SERVER_BATCH + k); // this part's rows
           let res;
           try {
-            res = await runServerTool(tool.id, part, options, st => !signal.cancelled && setServerLabel(pre + statusLabel(st)), signal, r.url, p => !signal.cancelled && showProg(p, pre));
+            res = await runServerTool(
+              tool.id,
+              part,
+              options,
+              st => {
+                if (signal.cancelled) return;
+                setServerLabel(pre + statusLabel(st));
+                setRows(rw => applyStatus(rw, idx, st));
+              },
+              signal,
+              r.url,
+              p => {
+                if (signal.cancelled) return;
+                showProg(p, pre);
+                setRows(rw => applyProgress(rw, idx, p));
+              },
+            );
           } catch (e) {
             if (parts.length === 1 || e instanceof NeedPassword || signal.cancelled) throw e;
             const m = e instanceof Error ? e.message : String(e);
             part.forEach(f => failed.push({ name: f.name, error: m }));
+            setRows(rw => failPart(rw, idx, m));
             continue;
           }
+          setRows(rw => finishPart(rw, idx, res.failed ?? []));
           const text = await keepServerResult(res, pi, parts.length, acc);
           if (text) extra = { md: text, title: r.textTitle || 'Your text is ready' };
         }
@@ -735,6 +778,7 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
                     <Text style={[type.caption, { color: theme.muted }]}>File processing speed depends on your internet connection.</Text>
                   </View>
                 )}
+                {!onDevice && progressMode !== 'simple' && serverLabel !== null && <FileRows rows={rows} theme={theme} />}
                 <Text style={[type.caption, styles.center, { color: theme.muted }]}>{onDevice ? 'Keep Fileora open until it finishes.' : 'Your files are processed securely, then deleted.'}</Text>
                 <PressableScale onPress={stop} accessibilityRole="button" hitSlop={8}>
                   <Text style={[type.button, { color: theme.link }]}>Cancel</Text>

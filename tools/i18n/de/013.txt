@@ -1,0 +1,8 @@
+1448|Wird heruntergeladen
+1449|Wird heruntergeladen {p} %
+1450|Fehlgeschlagen
+1451|In der Warteschlange
+1452|Wird verarbeitet
+1453|Wird verarbeitet {p} %
+1454|Wartet
+1455|{done} von {n} Dateien fertig

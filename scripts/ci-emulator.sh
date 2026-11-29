@@ -171,6 +171,14 @@ for n in 1 2 6; do
   adb shell input keyevent 4
   sleep 2
 done
+# app 1.2.6: the per-file list on the processing card (server step, and upload)
+for d in server upload; do
+  adb shell am start -W -a android.intent.action.VIEW -d "fileora://demo/progress/$d" in.fileora.app
+  sleep 3
+  adb exec-out screencap -p > "$OUT/v126-progress-$d.png"
+  adb shell input keyevent 4
+  sleep 1
+done
 # app 1.2: Alerts with unread dots, an alert's whole message, the in-app banner, pull-to-refresh result
 adb shell am start -W -a android.intent.action.VIEW -d fileora://demo/alerts in.fileora.app
 sleep 4

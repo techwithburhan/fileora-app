@@ -201,6 +201,13 @@ jobs:
           xcrun simctl terminate "$DEV" in.fileora.app || true
           xcrun simctl launch "$DEV" in.fileora.app -FileoraLang en
           sleep 10
+          # app 1.2.6: the per-file list on the processing card (server step, and upload)
+          for d in server upload; do
+            xcrun simctl terminate "$DEV" in.fileora.app || true
+            xcrun simctl launch "$DEV" in.fileora.app -FileoraDemo "progress/$d"
+            sleep 10
+            xcrun simctl io "$DEV" screenshot "out/simulator/v126-progress-$d.png"
+          done
           # app 1.2: Alerts with unread dots, an alert's whole message, the in-app banner
           for d in alerts alert banner; do
             xcrun simctl terminate "$DEV" in.fileora.app || true

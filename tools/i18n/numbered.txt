@@ -1444,3 +1444,11 @@
 1445|Your report couldn’t be sent (error {code}). Please try again.
 1446|Your report couldn’t be sent. Check your internet connection and try again.
 1447|Your task from earlier ({names}) may still have its result on the server.
+1448|Downloading
+1449|Downloading {p}%
+1450|Failed
+1451|In line
+1452|Processing
+1453|Processing {p}%
+1454|Waiting
+1455|{done} of {n} files done

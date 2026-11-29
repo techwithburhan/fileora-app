@@ -1,0 +1,8 @@
+1448|Téléchargement
+1449|Téléchargement {p} %
+1450|Échec
+1451|En file d’attente
+1452|Traitement
+1453|Traitement {p} %
+1454|En attente
+1455|{done} fichiers sur {n} terminés

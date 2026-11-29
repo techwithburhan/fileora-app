@@ -1,0 +1,8 @@
+1448|Descargando
+1449|Descargando {p}%
+1450|Error
+1451|En cola
+1452|Procesando
+1453|Procesando {p}%
+1454|En espera
+1455|{done} de {n} archivos listos

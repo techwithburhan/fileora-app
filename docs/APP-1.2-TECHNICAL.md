@@ -76,3 +76,17 @@ A "no" is never asked again automatically. If the permission is blocked, the app
 - **Update availability**: app-config `update.available` (false = don't announce the newest
   version yet; a forced minimum still applies) and `update.released` (release time, shown on
   Settings → App updates).
+
+## App 1.2.6
+
+- **One row per file** on the processing card of server tools (two or more files), like the website
+  (plugin 2.25): name, size, status (Waiting · Uploading 40 % · In line · Processing · Processing 45 %
+  · Downloading · Done · Failed with the reason) and a thin bar; a moving bar while a step can't be
+  measured (still when the phone asks for less motion). "2 of 4 files done" above the list.
+- Rows follow the upload (the bytes sent tell which file is going up), the server's `items`
+  (server 2.9: each file's status inside a task; older servers: "done of total"), the download, and
+  the result (files the server couldn't process show its reason). Parts of up to `SERVER_BATCH` files
+  are tracked separately: a part that fails marks only its own rows.
+- Logic in `src/lib/fileRows.ts` (tested in `__tests__/fileRows.test.ts`), list in
+  `src/components/FileRows.tsx`. "Get the results" shows the rows too.
+- CI screenshots: `fileora://demo/progress/server` and `fileora://demo/progress/upload`.

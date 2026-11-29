@@ -1261,11 +1261,17 @@
 "src/screens/ActivityScreen.tsx",
 "src/screens/HomeScreen.tsx"
 ],
+"Downloading": [
+"src/components/FileRows.tsx"
+],
 "Downloading the result…": [
 "src/screens/ProcessScreen.tsx"
 ],
 "Downloading the result… {p}%": [
 "src/screens/ProcessScreen.tsx"
+],
+"Downloading {p}%": [
+"src/components/FileRows.tsx"
 ],
 "Downloads": [
 "src/screens/ActivityScreen.tsx",
@@ -1433,6 +1439,9 @@
 ],
 "FREE · NO SIGN-UP · PRIVATE": [
 "src/screens/HomeScreen.tsx"
+],
+"Failed": [
+"src/components/FileRows.tsx"
 ],
 "Favicon Generator": [
 "src/data/tools.ts"
@@ -1877,6 +1886,9 @@
 ],
 "Important": [
 "app 1.2"
+],
+"In line": [
+"src/components/FileRows.tsx"
 ],
 "Include speaker notes": [
 "engine:ppt2pdf"
@@ -3089,6 +3101,12 @@
 ],
 "Processed on your phone. Nothing is uploaded.": [
 "src/screens/ProcessScreen.tsx"
+],
+"Processing": [
+"src/components/FileRows.tsx"
+],
+"Processing {p}%": [
+"src/components/FileRows.tsx"
 ],
 "Promo": [
 "App.tsx",
@@ -4358,6 +4376,9 @@
 "WHAT’S NEW": [
 "src/components/RemoteGate.tsx"
 ],
+"Waiting": [
+"src/components/FileRows.tsx"
+],
 "Waiting in line": [
 "src/screens/ProcessScreen.tsx"
 ],
@@ -4814,6 +4835,9 @@
 ],
 "{done} done, {failed} couldn’t be processed": [
 "src/components/tool/ResultView.tsx"
+],
+"{done} of {n} files done": [
+"src/components/FileRows.tsx"
 ],
 "{hex}, {pct}%. Share the code.": [
 "src/components/tool/ResultView.tsx"

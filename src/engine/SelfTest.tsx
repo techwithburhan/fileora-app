@@ -16,7 +16,9 @@ import Text from '../i18n/Text';
 import BlobUtil from 'react-native-blob-util';
 import { call, readOutput, sendFile, ToolState, Output } from './engine';
 import PressableScale from '../components/PressableScale';
-import { brand } from '../theme';
+import { brand, useTheme } from '../theme';
+import FileRows from '../components/FileRows';
+import type { FileRow } from '../lib/fileRows';
 import { navigationRef } from '../navigation/types';
 import { toolById } from '../data/tools';
 import { LANGS, setLang, LangCode } from '../i18n/i18n';
@@ -114,6 +116,9 @@ function addDemoAlerts() {
 export default function SelfTest() {
   const [rep, setRep] = useState<Report | null>(null);
   const [running, setRunning] = useState(false);
+  // app 1.2.6 (CI screenshots): fileora://demo/progress/server | upload shows the per-file list
+  const [demoRows, setDemoRows] = useState<{ kind: 'server' | 'upload'; rows: FileRow[] } | null>(null);
+  const theme = useTheme();
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     const openTool = (id: string) => {
@@ -185,6 +190,26 @@ export default function SelfTest() {
       // app 1.2.2 (CI screenshots): fileora://screen/updates opens Settings → App updates,
       // fileora://screen/settings the Settings tab
       // app 1.2.4: fileora://screen/files and fileora://screen/home open those tabs
+      const dp = url ? /^fileora:\/\/demo\/progress(?:\/(server|upload))?/i.exec(url) : null;
+      if (dp) {
+        const kind = (dp[1] || 'server').toLowerCase() === 'upload' ? 'upload' : 'server';
+        setDemoRows({
+          kind,
+          rows:
+            kind === 'upload'
+              ? [
+                  { name: 'big1.pdf', size: 4414000, status: 'uploading', progress: 62 },
+                  { name: 'big2.pdf', size: 4414000, status: 'waiting', progress: null },
+                ]
+              : [
+                  { name: 'w1.docx', size: 36000, status: 'done', progress: 100 },
+                  { name: 'w2.docx', size: 36000, status: 'processing', progress: null },
+                  { name: 'w3.docx', size: 36000, status: 'waiting', progress: null },
+                  { name: 'old-form.doc', size: 24000, status: 'failed', progress: null, error: 'This file is damaged and can’t be opened.' },
+                ],
+        });
+        return;
+      }
       const scr = url ? /^fileora:\/\/screen\/(updates|settings|files|home)/i.exec(url) : null;
       if (scr) {
         const which = scr[1].toLowerCase();
@@ -253,6 +278,27 @@ export default function SelfTest() {
     setRep(null);
     setErr(null);
   };
+  if (demoRows)
+    return (
+      <Modal visible transparent animationType="fade" onRequestClose={() => setDemoRows(null)}>
+        <View style={styles.scrim}>
+          <View style={[styles.demoCard, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.title, styles.center, { color: theme.ink }]}>Converting…</Text>
+            <View style={[styles.demoBar, { backgroundColor: theme.surface2 }]}>
+              <View style={[styles.demoFill, demoRows.kind === 'upload' ? styles.demoUp : styles.demoSrv, { backgroundColor: theme.accent }]} />
+            </View>
+            <Text style={[styles.line, styles.center, { color: theme.ink2 }]}>
+              {demoRows.kind === 'upload' ? 'Uploading 31% · 2.6 MB / 8.4 MB' : 'Converting on the server… 2/4'}
+            </Text>
+            {demoRows.kind === 'upload' && <Text style={[styles.line, styles.center, { color: theme.muted }]}>File processing speed depends on your internet connection.</Text>}
+            <FileRows rows={demoRows.rows} theme={theme} />
+            <PressableScale onPress={() => setDemoRows(null)} accessibilityRole="button" style={styles.btn}>
+              <Text style={styles.btnText}>Close</Text>
+            </PressableScale>
+          </View>
+        </View>
+      </Modal>
+    );
   if (!running && !rep && !err) return null;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
@@ -301,4 +347,10 @@ const styles = StyleSheet.create({
   bad: { color: '#C42B31' },
   btn: { backgroundColor: brand.green, borderRadius: 14, minHeight: 46, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   btnText: { fontSize: 15, fontWeight: '800', color: '#03213F' },
+  center: { textAlign: 'center' },
+  demoCard: { borderRadius: 22, padding: 22, gap: 12, alignSelf: 'center', width: '100%', maxWidth: 340 },
+  demoBar: { height: 10, borderRadius: 5, overflow: 'hidden' },
+  demoFill: { height: '100%', borderRadius: 5 },
+  demoUp: { width: '31%' },
+  demoSrv: { width: '50%' },
 });

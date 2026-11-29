@@ -29,6 +29,8 @@ export type JobStatus = {
   failed?: { n: number; name: string; error: string; need?: string }[]; progress?: { done: number; total: number };
   /** server 2.9: the step (starting, converting, packaging, done) and a percentage only when it is measured */
   stage?: string; percent?: number;
+  /** server 2.9: each file of the task (app 1.2.6 shows them as rows) */
+  items?: { n?: number; name?: string; status?: string; error?: string }[];
 };
 /**
  * app 1.2.5: where a task is. f = 0…1, or null when it can't be measured (the screen then shows a
@@ -259,7 +261,7 @@ export async function runServerTool(
     }
   }
   if (!base) throw lastErr ?? new Error('The processing server can’t be reached.');
-  await rememberJob({ base, job, token, tool, names: files.map(f => f.name).slice(0, 5), at: Date.now() });
+  await rememberJob({ base, job, token, tool, names: files.map(f => f.name).slice(0, SERVER_BATCH), at: Date.now() });
   return settle(job, follow(base, job, token, tool, onStatus, signal, onProgress, false));
 }
 

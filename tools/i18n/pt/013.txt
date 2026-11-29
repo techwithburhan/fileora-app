@@ -1,0 +1,8 @@
+1448|Baixando
+1449|Baixando {p}%
+1450|Falhou
+1451|Na fila
+1452|Processando
+1453|Processando {p}%
+1454|Aguardando
+1455|{done} de {n} arquivos prontos
