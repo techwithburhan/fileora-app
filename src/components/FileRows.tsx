@@ -70,12 +70,14 @@ function Row({ r, theme }: { r: FileRow; theme: Theme }) {
         <Icon name={icon} size={16} color={iconColor} />
         <Text style={[type.bodySm, styles.name, { color: theme.ink }]} numberOfLines={1} ellipsizeMode="middle">
           {r.name}
-          {r.size > 0 ? <Text style={[type.caption, { color: theme.muted }]}>{`  ${formatBytes(r.size)}`}</Text> : null}
         </Text>
-        <Text style={[type.caption, failed ? styles.err : styles.st, { color: failed ? theme.danger : theme.muted }]} numberOfLines={failed ? 3 : 1}>
-          {text}
+        {r.size > 0 ? <Text style={[type.caption, styles.size, { color: theme.muted }]}>{formatBytes(r.size)}</Text> : null}
+        <Text style={[type.caption, styles.st, { color: failed ? theme.danger : theme.muted }]} numberOfLines={1}>
+          {failed ? tr('Failed') : text}
         </Text>
       </View>
+      {/* 1.2.6: the reason on its own line, so the file's name stays readable */}
+      {failed && r.error ? <Text style={[type.caption, { color: theme.danger }]}>{r.error}</Text> : null}
       <View style={[styles.track, { backgroundColor: theme.surface2 }]} onLayout={e => setW(e.nativeEvent.layout.width)}>
         {moving ? (
           <MovingBar color={theme.accent} width={w} />
@@ -112,8 +114,8 @@ const styles = StyleSheet.create({
   row: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingTop: 9, paddingBottom: 10, gap: 7 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flex: 1, minWidth: 0 },
+  size: { flexShrink: 0 },
   st: { flexShrink: 0, maxWidth: '45%', textAlign: 'right' },
-  err: { flexShrink: 1, maxWidth: '55%', textAlign: 'right' },
   track: { height: 4, borderRadius: 99, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 99 },
   moving: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: 99 },
