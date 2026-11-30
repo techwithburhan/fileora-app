@@ -47,12 +47,16 @@ type State = {
   binDocs: ScanDoc[];
   events: UsageEvent[];
   clouds: Partial<Record<CloudId, { connectedAt: number }>>;
+  /** app 1.2.7: text size chosen in Settings → Appearance (1 = normal; on top of the phone's own font size) */
+  textSize: number;
 };
+/** app 1.2.7: the text sizes offered in Settings → Appearance → Text size */
+export const TEXT_SIZES = [0.9, 1, 1.15, 1.3] as const;
 
 const FILE = `${DATA}/state.json`;
 const TRASH = `${DATA}/trash`;
 const MAX_EVENTS = 1000;
-let state: State = { v: 2, loaded: false, theme: 'system', lang: '', files: [], docs: [], bin: [], binDocs: [], events: [], clouds: {} };
+let state: State = { v: 2, loaded: false, theme: 'system', lang: '', files: [], docs: [], bin: [], binDocs: [], events: [], clouds: {}, textSize: 1 };
 const listeners = new Set<() => void>();
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -145,6 +149,7 @@ export const store = {
           binDocs: (d.binDocs ?? []).filter(doc => bin.some(f => f.docId === doc.id)),
           events: (d.events ?? []).slice(-MAX_EVENTS),
           clouds: d.clouds ?? {},
+          textSize: typeof d.textSize === 'number' && (TEXT_SIZES as readonly number[]).includes(d.textSize) ? d.textSize : 1,
         };
         emit();
         if ((d.v ?? 1) < 2) persist();
@@ -161,6 +166,9 @@ export const store = {
 
   setTheme(theme: ThemePref) {
     set({ theme });
+  },
+  setTextSize(textSize: number) {
+    set({ textSize: (TEXT_SIZES as readonly number[]).includes(textSize) ? textSize : 1 });
   },
   setLang(lang: string) {
     set({ lang });

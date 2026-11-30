@@ -90,3 +90,14 @@ A "no" is never asked again automatically. If the permission is blocked, the app
 - Logic in `src/lib/fileRows.ts` (tested in `__tests__/fileRows.test.ts`), list in
   `src/components/FileRows.tsx`. "Get the results" shows the rows too.
 - CI screenshots: `fileora://demo/progress/server` and `fileora://demo/progress/upload`.
+
+## App 1.2.7
+
+- **Grids fixed on every phone** (Motorola, Samsung, OnePlus…): Home quick tools, Home categories and
+  the page grid were one wrapping row with measured cell widths; on fractional screen densities the
+  second card didn't fit by a fraction of a pixel and every card sat alone at half width.
+  `src/components/Rows.tsx` builds real rows (cells `flex: 1`), which never wrap. Shared screen grid:
+  `space-between` instead of a fixed gap.
+- **Text size** (Settings → Appearance): Small 90 % · Normal · Large 115 % · Extra large 130 %, on
+  top of the phone's own font size. Applied in the app's `Text` (`src/i18n/Text.tsx`) to every text,
+  saved on the phone (`store.textSize`).

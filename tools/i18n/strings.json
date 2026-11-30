@@ -1425,6 +1425,9 @@
 "Excel to PDF": [
 "src/data/tools.ts"
 ],
+"Extra large": [
+"src/screens/SettingsScreen.tsx"
+],
 "Extract Images": [
 "src/data/tools.ts"
 ],

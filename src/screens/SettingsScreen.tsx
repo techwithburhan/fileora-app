@@ -5,7 +5,7 @@
  * share the app, check for updates, and the footer with the Fileora logo, version and developer link.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, Platform, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import { AppState, Linking, Platform, ScrollView, Share, StyleSheet, Switch, Text as RNText, View } from 'react-native';
 import Alert from '../i18n/Alert';
 import Text from '../i18n/Text';
 
@@ -15,7 +15,7 @@ import { Logo } from '../components/Brand';
 import Icon, { IconName } from '../components/Icon';
 import PressableScale from '../components/PressableScale';
 import { ABOUT_SLUGS, CONTACT_SLUGS, DEVELOPER, PRIVACY_SLUGS, SHARE_URL, TERMS_SLUGS } from '../config';
-import { store, useStore } from '../store/store';
+import { store, TEXT_SIZES, useStore } from '../store/store';
 import { effectivePrefs, remote, settingCtl, SettingKey, shownLatest, TOPIC_LABELS, updateState, useRemote } from '../remote/remote';
 import NotificationCheck from '../components/NotificationCheck';
 import RewardSheet, { untilText } from '../ads/RewardSheet';
@@ -46,6 +46,7 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
   useHeaderScroll();
   const nav = useNavigation();
   const pref = useStore(s => s.theme);
+  const textSize = useStore(s => s.textSize) || 1;
   const config = useRemote(s => s.config);
   const prefs = useRemote(s => s.prefs);
   const [perm, setPerm] = useState<'granted' | 'denied' | null>(null);
@@ -157,6 +158,32 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
           label: 'Language',
           sub: `${langInfo().native} · ${tr('Select application language')}`,
           onPress: openLanguageSheet,
+        },
+        // 1.2.7: bigger or smaller text everywhere in the app
+        {
+          key: 'textsize',
+          icon: 'editor' as IconName,
+          label: 'Text size',
+          sub: TEXT_SIZE_LABEL[String(textSize)] ?? 'Normal',
+          right: (
+            <View style={styles.sizes} accessibilityRole="radiogroup" accessibilityLabel={tr('Text size')}>
+              {TEXT_SIZES.map((k, i) => {
+                const on = k === textSize;
+                return (
+                  <PressableScale
+                    key={k}
+                    onPress={() => store.setTextSize(k)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={tr(TEXT_SIZE_LABEL[String(k)])}
+                    hitSlop={4}
+                    style={[styles.sizeBtn, on ? { borderColor: theme.accent, backgroundColor: theme.accent + '1F' } : { borderColor: theme.line }]}>
+                    <RNText allowFontScaling={false} style={[styles.sizeA, { fontSize: 12 + i * 3, color: on ? theme.accentInk : theme.ink2 }]}>A</RNText>
+                  </PressableScale>
+                );
+              })}
+            </View>
+          ),
         },
         {
           key: 'dark',
@@ -447,7 +474,13 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
   );
 }
 
+/** 1.2.7: names of the text sizes (Settings → Appearance → Text size) */
+const TEXT_SIZE_LABEL: Record<string, string> = { '0.9': 'Small', '1': 'Normal', '1.15': 'Large', '1.3': 'Extra large' };
+
 const styles = StyleSheet.create({
+  sizes: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  sizeA: { fontWeight: '800' },
+  sizeBtn: { width: 34, height: 34, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   content: { padding: 16, gap: 18, paddingBottom: 32 },
   group: { gap: 8 },

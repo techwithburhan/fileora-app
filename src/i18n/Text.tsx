@@ -6,6 +6,7 @@
 import React, { forwardRef } from 'react';
 import { StyleSheet, Text as RNText, TextProps, TextStyle } from 'react-native';
 import { tr, useLang } from './i18n';
+import { useStore } from '../store/store';
 
 function translate(children: React.ReactNode): React.ReactNode {
   if (typeof children === 'string') return tr(children);
@@ -36,9 +37,23 @@ function scriptSafe(style: TextProps['style']): TextProps['style'] {
   }
 }
 
+/** app 1.2.7: Settings → Text size makes every text in the app bigger or smaller (and its line height). */
+function scaled(style: TextProps['style'], k: number): TextProps['style'] {
+  if (k === 1) return style;
+  try {
+    const f = (StyleSheet.flatten(style) || {}) as TextStyle;
+    const fix: { fontSize: number; lineHeight?: number } = { fontSize: Math.round((f.fontSize ?? 14) * k * 10) / 10 };
+    if (typeof f.lineHeight === 'number') fix.lineHeight = Math.round(f.lineHeight * k);
+    return [style, fix];
+  } catch {
+    return style;
+  }
+}
+
 const Text = forwardRef<React.ElementRef<typeof RNText>, TextProps & { noTranslate?: boolean }>(function AppText({ noTranslate, children, ...rest }, ref) {
   const { lang } = useLang(); // re-render when the language changes
-  const style = TALL.has(lang) ? scriptSafe(rest.style) : rest.style;
+  const k = useStore(st => st.textSize) || 1;
+  const style = scaled(TALL.has(lang) ? scriptSafe(rest.style) : rest.style, k);
   return (
     <RNText ref={ref} {...rest} style={style}>
       {noTranslate ? children : translate(children)}

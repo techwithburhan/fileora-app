@@ -4,6 +4,7 @@ import Text from '../i18n/Text';
 import Animated, { Easing, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, useReducedMotion, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { headerScroll, useHeaderScroll } from '../components/headerScroll';
+import Rows from '../components/Rows';
 import Icon, { IconName } from '../components/Icon';
 import PressableScale from '../components/PressableScale';
 import { ToolChip } from '../components/ToolCard';
@@ -71,7 +72,6 @@ const QUICK_ICON: Record<string, IconName> = { merge: 'merge', compress: 'compre
 export default function HomeScreen({ theme }: { theme: Theme }) {
   const [showActions, actionSheet] = useFileActions(theme);
   const nav = useNavigation();
-  const catGrid = useCells(2, 10); // two category cards per row on every screen size
   const { width: screenW, fontScale } = useWindowDimensions();
   const quickGrid = useCells(screenW >= 600 ? 3 : 2, 8); // quick tools: 2 per row on phones, 3 on wide screens
   const scrollY = useSharedValue(0);
@@ -106,7 +106,6 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
   // narrow tiles: the icon sits above the name, so the name gets the whole width;
   // 'one': a name's longest word would not fit even then (small screen, large text), so one tile per row
   const quickLayout = quickMode(quickGrid.width, quick.map(q => tr(q.name)), fontScale);
-  const quickW = quickLayout === 'one' ? '100%' : quickGrid.width;
   // Scanner can be switched off in App Center → Navigation: then its Home button goes too
   const scannerOn = useScreenState('scanner') === 'on';
   const promo = config?.promo ?? null;
@@ -161,12 +160,12 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
               What do you want to do? Try “compress pdf”
             </Text>
           </PressableScale>
-          <View style={styles.quick} onLayout={quickGrid.onLayout}>
+          <Rows columns={quickLayout === 'one' ? 1 : screenW >= 600 ? 3 : 2} gap={8} style={styles.quickBox} onLayout={quickGrid.onLayout}>
             {quick.map((t, i) => {
               const c = catColor(t.cat, theme);
               const narrow = quickLayout === 'narrow';
               return (
-                <Appear key={t.id} delay={420 + i * 55} duration={380} style={{ width: quickW }}>
+                <Appear key={t.id} delay={420 + i * 55} duration={380} style={styles.fill}>
                   <PressableScale
                     onPress={() => openTool(t.id)}
                     accessibilityRole="button"
@@ -182,7 +181,7 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
                 </Appear>
               );
             })}
-          </View>
+          </Rows>
           <View style={styles.trust}>
             <Icon name="shield" size={16} color={theme.accentInk} />
             <Text style={[type.caption, { color: theme.muted }]}>No sign-up. No watermark. Free to use.</Text>
@@ -232,11 +231,11 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
 
         {/* Categories */}
         {section('Categories')}
-        <View style={styles.cats} onLayout={catGrid.onLayout}>
+        <Rows columns={2} gap={10}>
           {cats.map((c, i) => {
             const col = catColor(c.id, theme);
             return (
-              <Appear key={c.id} delay={200 + i * 60} duration={420} style={{ width: catGrid.width }}>
+              <Appear key={c.id} delay={200 + i * 60} duration={420} style={styles.fill}>
                 <PressableScale
                   onPress={() => nav.navigate('Tabs', { screen: 'Tools', params: { cat: c.id } })}
                   accessibilityRole="button"
@@ -253,7 +252,7 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
               </Appear>
             );
           })}
-        </View>
+        </Rows>
 
         {/* Ad: one native card between Categories and Popular tools (App Center → Ads) */}
         <NativeAdCard theme={theme} />
@@ -408,7 +407,6 @@ const styles = StyleSheet.create({
   btnGhost: { borderWidth: 1 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, minHeight: 54 },
   searchText: { fontSize: 15, flexShrink: 1 },
-  quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   quickTile: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 14, borderWidth: 1 },
   quickTileNarrow: { flexDirection: 'column', alignItems: 'flex-start', gap: 6, paddingVertical: 10 },
   quickIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -416,8 +414,9 @@ const styles = StyleSheet.create({
   trust: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   secHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 6 },
   secLink: { fontSize: 14, fontWeight: '700', padding: 4 },
-  cats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cat: { borderWidth: 1, borderRadius: 18, padding: 14, gap: 4 },
+  fill: { flex: 1 },
+  quickBox: { alignSelf: 'stretch' },
+  cat: { flex: 1, borderWidth: 1, borderRadius: 18, padding: 14, gap: 4 },
   catIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   catName: { fontSize: 14.5, fontWeight: '800' },
   catCount: { fontSize: 12.5, fontWeight: '600' },

@@ -411,6 +411,7 @@ const d: Record<string, string> = {
  "Exact width": "सटीक चौड़ाई",
  "Exam Photo & Signature Resizer": "परीक्षा फ़ोटो और हस्ताक्षर रीसाइज़र",
  "Excel to PDF": "Excel से PDF",
+ "Extra large": "बहुत बड़ा",
  "Extract Images": "इमेज निकालें",
  "Extract images": "इमेज निकालें",
  "Extract text": "टेक्स्ट निकालें",
