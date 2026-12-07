@@ -10,13 +10,8 @@
  * and reset come from the settings the app downloads.
  */
 import { useSyncExternalStore } from 'react';
-import { Credits, store, useStore } from '../store/store';
-import {
-  CreditsConfig,
-  CreditsReset,
-  remote,
-  useRemote,
-} from '../remote/remote';
+import { store, useStore } from '../store/store';
+import { CreditsConfig, remote, useRemote } from '../remote/remote';
 
 import {
   current,
