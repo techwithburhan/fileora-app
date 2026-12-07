@@ -1,0 +1,23 @@
+1457|ANZEIGE
+1458|Fügt deinen Credits {n} MB hinzu
+1459|Werbung ab {pct} %
+1460|Bei 100 % warten Server-Tools, bis du erneuerst. Tools, die auf deinem Handy laufen, funktionieren immer.
+1461|Credits
+1462|Credits fast aufgebraucht
+1463|Credits zählen die Größe der Dateien, die du verarbeitest. Ab {pct} % ({mb} MB) wird Werbung angezeigt, bis du erneuerst.
+1464|Credits erneuert
+1465|Credits werden jeden Montag zurückgesetzt.
+1466|Credits werden jeden Tag zurückgesetzt.
+1467|Credits werden am 1. jedes Monats zurückgesetzt.
+1468|Verbrauchte Credits
+1469|NEU
+1470|Bitte Credits erneuern
+1471|Credits erneuern
+1472|Credits erneuern, um Werbung zu entfernen
+1473|Du hast alle Credits verbraucht. Erneuere sie in den Einstellungen, um Server-Tools wieder zu nutzen. Tools, die auf deinem Handy laufen, funktionieren weiter.
+1474|Du hast {used} MB von {limit} MB verbraucht, daher wird Werbung angezeigt. Erneuere die Credits, um sie zu entfernen.
+1475|{left} MB übrig
+1476|{limit} MB nutzbar
+1477|{n} MB zu deinen Credits hinzugefügt.
+1478|{used} MB verbraucht
+1479|{used} MB von {limit} MB verbraucht

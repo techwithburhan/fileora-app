@@ -101,3 +101,29 @@ A "no" is never asked again automatically. If the permission is blocked, the app
 - **Text size** (Settings → Appearance): Small 90 % · Normal · Large 115 % · Extra large 130 %, on
   top of the phone's own font size. Applied in the app's `Text` (`src/i18n/Text.tsx`) to every text,
   saved on the phone (`store.textSize`).
+
+## App 1.3.0
+
+- **Credits** (needs Fileora Core 2.29+, App Center → Credits). app-config `credits`:
+  `on, limit_mb, ads_at_pct, renew_mb, reset (never|daily|weekly|monthly), renew_method (instant|reward),
+  block, epoch, house`. Off or missing = nothing changes in the app.
+  - Usage: every finished task adds its input bytes (`store.logDone` → `store.onDone` hook →
+    `src/credits/credits.ts`). Kept on the phone only (`store.credits`: bytes, period key, epoch).
+    No accounts: clearing app data starts at 0.
+  - Rules in `src/credits/creditsLogic.ts` (tested in `__tests__/credits.test.ts`): threshold =
+    floor(limit × pct / 100); bar green → amber from 80 % → red from the threshold, tick at the
+    threshold; a new day / week (Monday) / month, a changed reset period or a new App Center `epoch`
+    starts at 0.
+  - Settings (`src/credits/CreditsCard.tsx`): banner "Please renew credits" from the threshold, Account
+    line "Credits almost finished", credits card with "Renew credits", note, and the dashed ad box (the
+    site's own ad from App Center, else the AdMob `tool_banner` unit when live, else just the text).
+  - Renew: instantly, or after a rewarded video (`watchRewarded`, uses the `reward_adfree` unit) when
+    App Center asks for it; without a video available it renews anyway.
+  - `block`: at 100 % server tools show "Please renew credits" (ProcessScreen); phone tools always run.
+- **Dark mode colours**: `android:forceDarkAllowed=false` (values-v29, values-v31) and
+  `setForceDarkAllowed(false)` in MainActivity, so phone makers' "dark mode for apps" no longer fades
+  festival banners, the logo and the header icons. The festival banner keeps the festival's own colours
+  in both themes; over an uploaded picture its text gets a soft shadow.
+- **Text size default: Small** (0.9) after install; state saved by 1.2.7 with Normal moves to Small once
+  (`store.textSizeV`).
+- Version 1.3.0 (versionCode 10300).

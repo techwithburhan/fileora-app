@@ -48,6 +48,7 @@ import ToolScreen from './src/screens/ToolScreen';
 import ToolsScreen from './src/screens/ToolsScreen';
 import WebScreen from './src/screens/WebScreen';
 import { store } from './src/store/store';
+import { startCredits } from './src/credits/credits';
 import { navigationRef, RootStackParamList, TabParamList } from './src/navigation/types';
 import { setAnalyticsEnabled, trackScreen } from './src/analytics';
 import { Theme, useTheme } from './src/theme';
@@ -111,6 +112,7 @@ export default function App() {
   useEffect(() => {
     // files, activity and the dark-mode choice saved on this phone; the Alerts history
     store.load().then(syncRtl);
+    startCredits(); // 1.3: every finished task counts towards Credits (App Center → Credits)
     inbox.load();
     loadAds();
     // App Center settings (cached copy first, so the app works offline), then check in

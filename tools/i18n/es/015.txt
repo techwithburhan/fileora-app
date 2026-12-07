@@ -1,0 +1,23 @@
+1457|ANUNCIO
+1458|Añade {n} MB a tus créditos
+1459|Anuncios desde el {pct}%
+1460|Al 100%, las herramientas del servidor esperan hasta que renueves. Las herramientas que funcionan en tu teléfono siempre funcionan.
+1461|Créditos
+1462|Créditos casi agotados
+1463|Los créditos cuentan el tamaño de los archivos que procesas. Desde el {pct}% ({mb} MB) se muestran anuncios hasta que renueves.
+1464|Créditos renovados
+1465|Los créditos se reinician cada lunes.
+1466|Los créditos se reinician cada día.
+1467|Los créditos se reinician el día 1 de cada mes.
+1468|Créditos usados
+1469|NUEVO
+1470|Renueva tus créditos
+1471|Renovar créditos
+1472|Renueva los créditos para quitar los anuncios
+1473|Has usado todos tus créditos. Renuévalos en Ajustes para volver a usar las herramientas del servidor. Las herramientas que funcionan en tu teléfono siguen funcionando.
+1474|Has usado {used} MB de {limit} MB, por eso se muestran anuncios. Renueva los créditos para quitarlos.
+1475|Quedan {left} MB
+1476|{limit} MB disponibles
+1477|Se añadieron {n} MB a tus créditos.
+1478|{used} MB usados
+1479|{used} MB usados de {limit} MB

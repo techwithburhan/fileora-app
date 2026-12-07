@@ -49,14 +49,22 @@ type State = {
   clouds: Partial<Record<CloudId, { connectedAt: number }>>;
   /** app 1.2.7: text size chosen in Settings → Appearance (1 = normal; on top of the phone's own font size) */
   textSize: number;
+  /** app 1.3: 2 = the text size default is Small (0.9); older saved state is moved over once */
+  textSizeV: number;
+  /** app 1.3: Credits (App Center → Credits): bytes of finished tasks in the current period */
+  credits: Credits;
 };
+/** app 1.3: what Credits keeps on this phone. period = "<reset>:<day/week/month key>", epoch = App Center's "new period" counter. */
+export type Credits = { bytes: number; period: string; epoch: number };
+/** app 1.3: the default text size after install: Small */
+export const DEFAULT_TEXT_SIZE = 0.9;
 /** app 1.2.7: the text sizes offered in Settings → Appearance → Text size */
 export const TEXT_SIZES = [0.9, 1, 1.15, 1.3] as const;
 
 const FILE = `${DATA}/state.json`;
 const TRASH = `${DATA}/trash`;
 const MAX_EVENTS = 1000;
-let state: State = { v: 2, loaded: false, theme: 'system', lang: '', files: [], docs: [], bin: [], binDocs: [], events: [], clouds: {}, textSize: 1 };
+let state: State = { v: 2, loaded: false, theme: 'system', lang: '', files: [], docs: [], bin: [], binDocs: [], events: [], clouds: {}, textSize: DEFAULT_TEXT_SIZE, textSizeV: 2, credits: { bytes: 0, period: '', epoch: 0 } };
 const listeners = new Set<() => void>();
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -149,10 +157,16 @@ export const store = {
           binDocs: (d.binDocs ?? []).filter(doc => bin.some(f => f.docId === doc.id)),
           events: (d.events ?? []).slice(-MAX_EVENTS),
           clouds: d.clouds ?? {},
-          textSize: typeof d.textSize === 'number' && (TEXT_SIZES as readonly number[]).includes(d.textSize) ? d.textSize : 1,
+          // 1.3: Small is the default; state saved before 1.3 with the old default (Normal) moves to Small once
+          textSize:
+            typeof d.textSize === 'number' && (TEXT_SIZES as readonly number[]).includes(d.textSize) && !(d.textSizeV !== 2 && d.textSize === 1)
+              ? d.textSize
+              : DEFAULT_TEXT_SIZE,
+          textSizeV: 2,
+          credits: cleanCredits(d.credits),
         };
         emit();
-        if ((d.v ?? 1) < 2) persist();
+        if ((d.v ?? 1) < 2 || d.textSizeV !== 2) persist();
         return;
       }
     } catch {
@@ -168,7 +182,14 @@ export const store = {
     set({ theme });
   },
   setTextSize(textSize: number) {
-    set({ textSize: (TEXT_SIZES as readonly number[]).includes(textSize) ? textSize : 1 });
+    set({ textSize: (TEXT_SIZES as readonly number[]).includes(textSize) ? textSize : DEFAULT_TEXT_SIZE });
+  },
+  /** app 1.3: Credits (src/credits/credits.ts keeps the rules) */
+  setCredits(credits: Credits) {
+    set({ credits: cleanCredits(credits) });
+  },
+  getCredits(): Credits {
+    return state.credits;
   },
   setLang(lang: string) {
     set({ lang });
@@ -308,8 +329,27 @@ export const store = {
   logDone(tool: string, bytes: number) {
     telemetry.track('done', tool, bytes);
     set({ events: [...state.events, { t: Date.now(), type: 'done' as const, tool, bytes }].slice(-MAX_EVENTS) });
+    doneHooks.forEach(h => {
+      try {
+        h(tool, bytes);
+      } catch {
+        // a hook never stops the task from being saved
+      }
+    });
+  },
+  /** app 1.3: called after every finished task (Credits counts the MB). Returns an unsubscribe function. */
+  onDone(h: (tool: string, bytes: number) => void) {
+    doneHooks.add(h);
+    return () => doneHooks.delete(h);
   },
 };
+const doneHooks = new Set<(tool: string, bytes: number) => void>();
+
+function cleanCredits(c: unknown): Credits {
+  const o = (c && typeof c === 'object' ? c : {}) as Partial<Credits>;
+  const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : 0);
+  return { bytes: n(o.bytes), period: typeof o.period === 'string' ? o.period.slice(0, 40) : '', epoch: Math.floor(n(o.epoch)) };
+}
 
 export function useStore<T>(select: (s: State) => T): T {
   return useSyncExternalStore(store.subscribe, () => select(state));

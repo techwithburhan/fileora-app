@@ -70,6 +70,22 @@ export type AdsConfig = {
   skip: number;
   reward_hours: number;
 };
+/** app 1.3 (plugin 2.29): App Center → Credits. Every label in the app is worked out from these numbers. */
+export type CreditsReset = 'never' | 'daily' | 'weekly' | 'monthly';
+export type CreditsConfig = {
+  on: boolean;
+  limit_mb: number;
+  ads_at_pct: number;
+  renew_mb: number;
+  reset: CreditsReset;
+  renew_method: 'instant' | 'reward';
+  /** server tools wait at 100% until renewed */
+  block: boolean;
+  /** App Center's "new period for everyone" counter */
+  epoch: number;
+  /** the site's own ad in the ad box (https link only) */
+  house: { title: string; text: string; url: string; cta: string } | null;
+};
 export type PromoItem = { id: string; title: string; text: string; image: string; button: string; link: string };
 export type Promo = { title: string; intro: string; items: PromoItem[] };
 export type Popup = { id: string; title: string; text: string; button: string; link: string; freq: 'daily' | 'once' | 'always' };
@@ -151,6 +167,8 @@ export type RemoteConfig = {
   badges: { device: boolean; server: boolean };
   /** the website accepts reports from the app (POST /fileora/v1/feedback) */
   report: boolean;
+  /* app 1.3+ (plugin 2.29+) */
+  credits: CreditsConfig | null;
 };
 /** Notification categories people can switch off (FCM topics). "all" = important, always on. */
 export const TOPIC_LABELS: { id: string; label: string }[] = [
@@ -393,6 +411,27 @@ function cleanAds(v: unknown): AdsConfig | null {
   };
 }
 
+function cleanCredits(v: unknown): CreditsConfig | null {
+  if (!v || typeof v !== 'object') return null;
+  const c = v as Record<string, unknown>;
+  if (c.on !== true) return null;
+  const num = (x: unknown, min: number, max: number, d: number) => Math.round(Math.max(min, Math.min(max, Number.isFinite(Number(x)) && x !== null && x !== '' ? Number(x) : d)));
+  const str = (x: unknown, max: number) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
+  const h = c.house && typeof c.house === 'object' ? (c.house as Record<string, unknown>) : null;
+  const url = h ? str(h.url, 500) : '';
+  return {
+    on: true,
+    limit_mb: num(c.limit_mb, 10, 100000, 500),
+    ads_at_pct: num(c.ads_at_pct, 50, 100, 98),
+    renew_mb: num(c.renew_mb, 1, 100000, 500),
+    reset: c.reset === 'never' || c.reset === 'daily' || c.reset === 'weekly' ? c.reset : 'monthly',
+    renew_method: c.renew_method === 'reward' ? 'reward' : 'instant',
+    block: c.block === true,
+    epoch: num(c.epoch, 1, 1e9, 1),
+    house: h && str(h.title, 60) && /^https:\/\/[^\s]+$/i.test(url) ? { title: str(h.title, 60), text: str(h.text, 140), url, cta: str(h.cta, 24) || 'Open' } : null,
+  };
+}
+
 function cleanPromo(v: unknown): Promo | null {
   if (!v || typeof v !== 'object') return null;
   const p = v as Record<string, unknown>;
@@ -523,6 +562,7 @@ function clean(j: unknown): RemoteConfig | null {
     push_direct: c.push_direct === true,
     badges: { device: c.badges?.device !== false, server: c.badges?.server !== false },
     report: c.report === true,
+    credits: cleanCredits(c.credits),
   };
 }
 

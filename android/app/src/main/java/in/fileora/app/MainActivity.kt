@@ -1,6 +1,7 @@
 package `in`.fileora.app
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
@@ -18,6 +19,11 @@ class MainActivity : ReactActivity() {
   /** react-native-screens: don't restore old fragments after the process was killed (avoids a crash). */
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(null)
+    // 1.3: Fileora has its own dark mode. Some phones (ColorOS, MIUI, One UI "dark mode for apps")
+    // recolour apps on top of it, which faded festival banners, the logo and the header icons.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      window.decorView.isForceDarkAllowed = false
+    }
     // opened from the share sheet (Gallery → Share → Fileora), or from a notification shown while open
     if (savedInstanceState == null) {
       ShareInbox.offer(intent)

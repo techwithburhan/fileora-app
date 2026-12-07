@@ -20,6 +20,7 @@ import { FESTIVAL_ART } from './art';
 import { Theme } from '../theme';
 import { type } from '../typography';
 import { tr } from '../i18n/i18n';
+import { luminance } from './colour';
 
 export function useFestival(): Festival | null {
   return useRemote(s => s.config?.festival ?? null);
@@ -46,8 +47,12 @@ export function FestivalBanner({ theme }: { theme: Theme }) {
   const art = !f.image || failed ? FESTIVAL_ART[f.design] : '';
   const greeting = f.builtin ? tr(f.greeting) : f.greeting;
   const sub = f.builtin ? tr(f.sub) : f.sub;
+  // 1.3: the banner keeps the festival's own colours in light AND dark mode (no theme tint, and Android
+  // can no longer force-darken it). Over an uploaded picture, a soft shadow keeps the greeting readable.
+  const ink = /^#[0-9a-f]{6}$/i.test(f.ink) ? f.ink : '#FFFFFF';
+  const shadow = f.image && !failed ? (luminance(ink) > 0.5 ? styles.shadowDark : styles.shadowLight) : null;
   const body = (
-    <View style={[styles.banner, { backgroundColor: f.accent || theme.accent, borderColor: theme.line }]}>
+    <View style={[styles.banner, { backgroundColor: f.accent || theme.accent }]}>
       {f.image && !failed ? (
         <Image source={{ uri: f.image }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} accessibilityIgnoresInvertColors />
       ) : art ? (
@@ -56,11 +61,11 @@ export function FestivalBanner({ theme }: { theme: Theme }) {
         </View>
       ) : null}
       <View style={styles.text}>
-        <Text style={[type.section, styles.greet, { color: f.ink }]} numberOfLines={2} maxFontSizeMultiplier={1.4}>
+        <Text style={[type.section, styles.greet, { color: ink }, shadow]} numberOfLines={2} maxFontSizeMultiplier={1.4}>
           {greeting}
         </Text>
         {sub ? (
-          <Text style={[type.bodySm, { color: f.ink }]} numberOfLines={2} maxFontSizeMultiplier={1.4}>
+          <Text style={[type.bodySm, { color: ink }, shadow]} numberOfLines={2} maxFontSizeMultiplier={1.4}>
             {sub}
           </Text>
         ) : null}
@@ -71,7 +76,7 @@ export function FestivalBanner({ theme }: { theme: Theme }) {
         accessibilityRole="button"
         accessibilityLabel={tr('Hide the festival banner')}
         style={styles.close}>
-        <Text style={[styles.x, { color: f.ink }]}>×</Text>
+        <Text style={[styles.x, { color: ink }]}>×</Text>
       </Pressable>
     </View>
   );
@@ -324,11 +329,13 @@ export function FestivalOverlay() {
 let playedThisRun = '';
 
 const styles = StyleSheet.create({
-  banner: { minHeight: 112, borderRadius: 20, overflow: 'hidden', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+  banner: { minHeight: 112, borderRadius: 20, overflow: 'hidden', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.08)' },
   text: { paddingVertical: 16, paddingLeft: 18, paddingRight: 44, maxWidth: '72%', gap: 3 },
   greet: { fontSize: 21, lineHeight: 26 },
   close: { position: 'absolute', top: 6, right: 8, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.16)' },
   x: { fontSize: 20, lineHeight: 22, fontWeight: '700' },
+  shadowDark: { textShadowColor: 'rgba(0,0,0,0.55)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
+  shadowLight: { textShadowColor: 'rgba(255,255,255,0.7)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   particle: { position: 'absolute', top: 0, left: 0 },
   dot: { position: 'absolute', top: 0, left: 0 },
   blob: { position: 'absolute', top: 0, left: 0 },

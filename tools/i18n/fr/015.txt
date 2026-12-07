@@ -1,0 +1,23 @@
+1457|PUB
+1458|Ajoute {n} Mo à vos crédits
+1459|Publicités dès {pct} %
+1460|À 100 %, les outils du serveur attendent le renouvellement. Les outils qui fonctionnent sur votre téléphone marchent toujours.
+1461|Crédits
+1462|Crédits presque épuisés
+1463|Les crédits comptent la taille des fichiers que vous traitez. À partir de {pct} % ({mb} Mo), des publicités s’affichent jusqu’au renouvellement.
+1464|Crédits renouvelés
+1465|Les crédits sont remis à zéro chaque lundi.
+1466|Les crédits sont remis à zéro chaque jour.
+1467|Les crédits sont remis à zéro le 1er de chaque mois.
+1468|Crédits utilisés
+1469|NOUVEAU
+1470|Veuillez renouveler vos crédits
+1471|Renouveler les crédits
+1472|Renouvelez les crédits pour supprimer les publicités
+1473|Vous avez utilisé tous vos crédits. Renouvelez-les dans Paramètres pour utiliser à nouveau les outils du serveur. Les outils qui fonctionnent sur votre téléphone marchent toujours.
+1474|Vous avez utilisé {used} Mo sur {limit} Mo, des publicités s’affichent donc. Renouvelez les crédits pour les supprimer.
+1475|{left} Mo restants
+1476|{limit} Mo utilisables
+1477|{n} Mo ajoutés à vos crédits.
+1478|{used} Mo utilisés
+1479|{used} Mo utilisés sur {limit} Mo

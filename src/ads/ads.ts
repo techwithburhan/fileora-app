@@ -254,7 +254,12 @@ export function rewardHours(): number {
 }
 
 /** Plays a rewarded video (only after the person chose to). "ok" = ad-free hours started. */
-export async function watchForAdFree(): Promise<'ok' | 'closed' | 'noad'> {
+export function watchForAdFree(): Promise<'ok' | 'closed' | 'noad'> {
+  return watchRewarded(() => set({ adFreeUntil: Date.now() + rewardHours() * 3600000 }));
+}
+
+/** app 1.3: a rewarded video for something else (Credits → Renew credits); onEarned runs when Google grants the reward. */
+export async function watchRewarded(onEarned: () => void): Promise<'ok' | 'closed' | 'noad'> {
   const unit = unitFor('reward_adfree');
   if (!unit || !(await ensureAds())) return 'noad';
   return new Promise(resolve => {
@@ -279,7 +284,7 @@ export async function watchForAdFree(): Promise<'ok' | 'closed' | 'noad'> {
     offs.push(
       ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
         earned = true;
-        set({ adFreeUntil: Date.now() + rewardHours() * 3600000 });
+        onEarned();
       }),
     );
     offs.push(

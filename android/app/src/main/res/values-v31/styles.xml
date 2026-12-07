@@ -7,6 +7,9 @@
         <item name="android:statusBarColor">@color/brand_navy</item>
         <item name="android:navigationBarColor">@color/brand_navy</item>
         <item name="android:windowLightStatusBar">false</item>
+        <!-- 1.3: the app draws its own dark mode; never let Android / the phone maker recolour it
+             (that faded festival banners, the logo and the header icons in dark mode) -->
+        <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowSplashScreenBackground">@color/brand_navy</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <item name="android:windowSplashScreenAnimationDuration">300</item>

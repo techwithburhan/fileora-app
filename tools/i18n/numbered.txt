@@ -1453,3 +1453,26 @@
 1454|Waiting
 1455|{done} of {n} files done
 1456|Extra large
+1457|AD
+1458|Adds {n} MB to your credits
+1459|Ads start at {pct}%
+1460|At 100%, server tools wait until you renew. Tools that run on your phone always work.
+1461|Credits
+1462|Credits almost finished
+1463|Credits count the size of the files you process. From {pct}% ({mb} MB) ads are shown until you renew.
+1464|Credits renewed
+1465|Credits reset every Monday.
+1466|Credits reset every day.
+1467|Credits reset on the 1st of every month.
+1468|Credits used
+1469|NEW
+1470|Please renew credits
+1471|Renew credits
+1472|Renew credits to remove ads
+1473|You have used all your credits. Renew them in Settings to use server tools again. Tools that run on your phone still work.
+1474|You have used {used} MB of {limit} MB, so ads are shown. Renew credits to remove them.
+1475|{left} MB left
+1476|{limit} MB usable
+1477|{n} MB added to your credits.
+1478|{used} MB used
+1479|{used} MB used of {limit} MB

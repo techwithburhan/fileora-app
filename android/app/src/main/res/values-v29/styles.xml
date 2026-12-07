@@ -1,0 +1,12 @@
+<resources>
+    <!-- Android 10–11 (API 29–30): as values/styles.xml, plus no Force Dark (app 1.3). -->
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <item name="android:windowBackground">@color/brand_navy</item>
+        <item name="android:statusBarColor">@color/brand_navy</item>
+        <item name="android:navigationBarColor">@color/brand_navy</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <!-- 1.3: the app draws its own dark mode; never let Android / the phone maker recolour it -->
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

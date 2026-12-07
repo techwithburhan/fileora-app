@@ -132,6 +132,9 @@
 "A4 paper": [
 "engine:passport"
 ],
+"AD": [
+"src/credits"
+],
 "ADD PAGE": [
 "src/screens/ScanEditorScreen.tsx"
 ],
@@ -277,11 +280,17 @@
 "Adding the border": [
 "engine:imgborder"
 ],
+"Adds {n} MB to your credits": [
+"src/credits"
+],
 "Ads & privacy": [
 "src/screens/SettingsScreen.tsx"
 ],
 "Ads keep every Fileora tool free, with no sign-up. Your files are never used for ads.": [
 "src/screens/SettingsScreen.tsx"
+],
+"Ads start at {pct}%": [
+"src/credits"
 ],
 "Advertisement": [
 "src/ads/NativeAdCard.tsx"
@@ -420,6 +429,9 @@
 ],
 "Asked when you first scan": [
 "app 1.2"
+],
+"At 100%, server tools wait until you renew. Tools that run on your phone always work.": [
+"src/credits"
 ],
 "At least 6 characters": [
 "engine:protect"
@@ -1037,6 +1049,30 @@
 ],
 "Creating icons": [
 "engine:favicon"
+],
+"Credits": [
+"src/credits"
+],
+"Credits almost finished": [
+"src/credits"
+],
+"Credits count the size of the files you process. From {pct}% ({mb} MB) ads are shown until you renew.": [
+"src/credits"
+],
+"Credits renewed": [
+"src/credits"
+],
+"Credits reset every Monday.": [
+"src/credits"
+],
+"Credits reset every day.": [
+"src/credits"
+],
+"Credits reset on the 1st of every month.": [
+"src/credits"
+],
+"Credits used": [
+"src/credits"
 ],
 "Crop Image": [
 "src/data/tools.ts"
@@ -2367,6 +2403,9 @@
 "My website": [
 "engine:favicon"
 ],
+"NEW": [
+"src/credits"
+],
 "Name (A–Z)": [
 "src/screens/ScannerScreen.tsx"
 ],
@@ -2998,6 +3037,9 @@
 "Please describe the problem in a few words.": [
 "src/screens/ReportScreen.tsx"
 ],
+"Please renew credits": [
+"src/credits"
+],
 "Please update Fileora": [
 "src/components/RemoteGate.tsx"
 ],
@@ -3263,6 +3305,12 @@
 ],
 "Rendering pages": [
 "engine:pdf2jpg"
+],
+"Renew credits": [
+"src/credits"
+],
+"Renew credits to remove ads": [
+"src/credits"
 ],
 "Reorder, rotate and delete pages using a visual page view.": [
 "src/data/tools.ts"
@@ -4554,6 +4602,12 @@
 "You had version {v}. Tap to see what changed.": [
 "app 1.2.2"
 ],
+"You have used all your credits. Renew them in Settings to use server tools again. Tools that run on your phone still work.": [
+"src/credits"
+],
+"You have used {used} MB of {limit} MB, so ads are shown. Renew credits to remove them.": [
+"src/credits"
+],
 "You have version {v}.": [
 "src/screens/SettingsScreen.tsx"
 ],
@@ -4845,6 +4899,12 @@
 "{hex}, {pct}%. Share the code.": [
 "src/components/tool/ResultView.tsx"
 ],
+"{left} MB left": [
+"src/credits"
+],
+"{limit} MB usable": [
+"src/credits"
+],
 "{name} app needed": [
 "src/screens/CloudScreen.tsx"
 ],
@@ -4856,6 +4916,9 @@
 ],
 "{name}: drag to move": [
 "src/components/tool/RegionEditor.tsx"
+],
+"{n} MB added to your credits.": [
+"src/credits"
 ],
 "{n} alerts deleted": [
 "src/screens/AlertsScreen.tsx"
@@ -4911,6 +4974,12 @@
 ],
 "{n} uses": [
 "src/components/UsageCharts.tsx"
+],
+"{used} MB used": [
+"src/credits"
+],
+"{used} MB used of {limit} MB": [
+"src/credits"
 ],
 "{verb} on the server…": [
 "src/screens/ProcessScreen.tsx"

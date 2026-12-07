@@ -15,7 +15,7 @@ import { Logo } from '../components/Brand';
 import Icon, { IconName } from '../components/Icon';
 import PressableScale from '../components/PressableScale';
 import { ABOUT_SLUGS, CONTACT_SLUGS, DEVELOPER, PRIVACY_SLUGS, SHARE_URL, TERMS_SLUGS } from '../config';
-import { store, TEXT_SIZES, useStore } from '../store/store';
+import { DEFAULT_TEXT_SIZE, store, TEXT_SIZES, useStore } from '../store/store';
 import { effectivePrefs, remote, settingCtl, SettingKey, shownLatest, TOPIC_LABELS, updateState, useRemote } from '../remote/remote';
 import NotificationCheck from '../components/NotificationCheck';
 import RewardSheet, { untilText } from '../ads/RewardSheet';
@@ -39,6 +39,8 @@ import { APP_VERSION } from '../version';
 import Appear from '../components/Appear';
 import { langInfo, tr } from '../i18n/i18n';
 import { openLanguageSheet } from '../i18n/LanguageSheet';
+import { CreditsAdBox, CreditsBanner, CreditsCard } from '../credits/CreditsCard';
+import { useCredits } from '../credits/credits';
 
 type Row = { key: string; icon: IconName; label: string; sub?: string; onPress?: () => void; right?: React.ReactNode; external?: boolean; dim?: boolean };
 
@@ -46,8 +48,9 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
   useHeaderScroll();
   const nav = useNavigation();
   const pref = useStore(s => s.theme);
-  const textSize = useStore(s => s.textSize) || 1;
+  const textSize = useStore(s => s.textSize) || DEFAULT_TEXT_SIZE;
   const config = useRemote(s => s.config);
+  const credits = useCredits();
   const prefs = useRemote(s => s.prefs);
   const [perm, setPerm] = useState<'granted' | 'denied' | null>(null);
   const [checkOpen, setCheckOpen] = useState(false);
@@ -147,7 +150,15 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
   const groups: { title: string; rows: Row[]; dimAll?: boolean }[] = [
     {
       title: 'Account',
-      rows: [{ key: 'plan', icon: 'user', label: 'Free plan', sub: 'Currently free to use. No sign-in needed.' }],
+      // 1.3: with Credits on, the plan line says when credits are almost used up
+      rows: [
+        {
+          key: 'plan',
+          icon: 'user',
+          label: 'Free plan',
+          sub: credits.on && credits.atThreshold ? 'Credits almost finished' : 'Currently free to use. No sign-in needed.',
+        },
+      ],
     },
     {
       title: 'Appearance',
@@ -420,8 +431,10 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
         <Text style={[type.title, { color: theme.ink }]} accessibilityRole="header">
           Settings
         </Text>
+        <CreditsBanner theme={theme} />
         {shown.map(g => (
-          <View key={g.title} style={styles.group}>
+          <React.Fragment key={g.title}>
+          <View style={styles.group}>
             <Text style={[type.overline, { color: theme.muted }]} accessibilityRole="header">
               {g.title.toUpperCase()}
             </Text>
@@ -454,6 +467,13 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
               })}
             </View>
           </View>
+          {g.title === 'Account' ? (
+            <>
+              <CreditsCard theme={theme} />
+              <CreditsAdBox theme={theme} />
+            </>
+          ) : null}
+          </React.Fragment>
         ))}
 
         <View style={styles.footer}>
