@@ -23,6 +23,7 @@ import { catColor, Theme } from '../theme';
 import { type } from '../typography';
 import Appear from '../components/Appear';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 const FIRST = ['imgcompress', 'imgresize', 'imgkb', 'imgconvert', 'imgcrop', 'jpg2pdf', 'examphoto', 'passport'];
 const GROUP_TITLE: Record<SharedKind, string> = { image: 'Image tools', pdf: 'PDF tools', word: 'Word to PDF', excel: 'Excel to PDF', ppt: 'PowerPoint to PDF', other: '' };
@@ -81,6 +82,7 @@ export default function SharedScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title="Shared to Fileora" theme={theme} onBack={() => nav.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.head}>

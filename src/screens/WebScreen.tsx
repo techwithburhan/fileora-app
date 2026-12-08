@@ -7,6 +7,7 @@ import WebPage from '../components/WebPage';
 import { pageLink } from '../api/wp';
 import { RootStackParamList } from '../navigation/types';
 import { brand, Theme } from '../theme';
+import Backdrop from '../components/Backdrop';
 
 export default function WebScreen({ theme }: { theme: Theme }) {
   const nav = useNavigation();
@@ -23,6 +24,7 @@ export default function WebScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader
         title={params.title}
         theme={theme}

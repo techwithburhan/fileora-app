@@ -1,0 +1,42 @@
+1480|Anúncios
+1481|Anúncios e créditos
+1482|Os anúncios estão desativados
+1483|Os anúncios estão ativados
+1484|Os anúncios estão ativados, mas ainda não há nenhum configurado para este telefone
+1485|Quase pronto
+1486|Em 100%, o app espera até você renovar.
+1487|Em 100%, as ferramentas esperam até você renovar. Seus arquivos e resultados salvos continuam disponíveis.
+1488|Em 100%, as ferramentas esperam até você renovar.
+1489|Em {pct}% você recebe um lembrete de que seus créditos estão acabando.
+1490|Não foi possível renovar
+1491|Os créditos só são renovados quando o vídeo é assistido até o fim. Tente novamente.
+1492|Fileora nas redes sociais
+1493|Fileora no {network}
+1494|A partir de {pct}% ({mb} MB), anúncios aparecem em Configurações até você renovar.
+1495|O Google está confirmando seu vídeo. Seus créditos serão atualizados em instantes.
+1496|Como funcionam anúncios e créditos
+1497|Recomeça toda segunda-feira.
+1498|Recomeça todos os dias.
+1499|Recomeça no dia 1 de cada mês.
+1500|Sem anúncios agora (horas sem anúncios)
+1501|Desativado
+1502|Ativado
+1503|Só um vídeo assistido até o fim renova seus créditos.
+1504|Verifique sua conexão com a internet e tente novamente.
+1505|Atualize o app Fileora.
+1506|Renovar: um toque dá {n} MB de novo.
+1507|Renovar: assista a um vídeo curto até o fim e ganhe {n} MB de novo. Um vídeo fechado antes não renova nada.
+1508|Renovar reproduz um vídeo curto; só um vídeo assistido até o fim renova.
+1509|Agora não há limite de créditos: use as ferramentas o quanto quiser.
+1510|Não há vídeo para mostrar no momento. Tente novamente em um minuto.
+1511|Vídeo não concluído
+1512|Assistir ao vídeo e renovar
+1513|Você pode usar {limit} MB de arquivos.
+1514|Você usou todos os seus créditos. Renove-os para usar as ferramentas novamente.
+1515|Você usou todos os {limit} MB. Renove seus créditos para usar as ferramentas novamente.
+1516|Restam {left} MB de {limit} MB. Renove agora para continuar usando as ferramentas sem interrupção.
+1517|Você tem {n} MB para usar de novo.
+1518|Seus créditos estão acabando
+1519|Seus créditos acabaram
+1520|Seus créditos acabaram. Renove seus créditos no app para usar as ferramentas novamente.
+1521|Restam {left} MB de créditos

@@ -20,6 +20,7 @@ import { FileRec, store, useStore } from '../store/store';
 import { Theme } from '../theme';
 import { type } from '../typography';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 type AppInfo = { installed: boolean; icon: string | null };
 
@@ -74,6 +75,7 @@ export default function CloudScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title="Cloud Storage" theme={theme} onBack={() => nav.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[type.bodySm, { color: theme.muted }]}>

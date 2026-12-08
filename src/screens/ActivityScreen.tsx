@@ -20,6 +20,7 @@ import { type } from '../typography';
 import { SAVED_WHERE } from '../store/files';
 import Appear from '../components/Appear';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 /** What Delete all does in each tab: only that tab's files, never the other tabs'. */
 const CLEAR: Record<ActivityTab, { title: string; message: string }> = {
@@ -67,6 +68,7 @@ export default function ActivityScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title="Downloads" theme={theme} onBack={() => nav.goBack()} />
       <View style={styles.tabs}>
         <Segmented

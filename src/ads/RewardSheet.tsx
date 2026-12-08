@@ -73,7 +73,7 @@ export default function RewardSheet({
         entering={FadeInUp.duration(300).easing(Easing.out(Easing.cubic))}
         style={[
           styles.sheet,
-          { backgroundColor: theme.surface, paddingBottom: insets.bottom + 24 },
+          { backgroundColor: theme.card, paddingBottom: insets.bottom + 24 },
         ]}
         accessibilityViewIsModal
       >

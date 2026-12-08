@@ -102,7 +102,7 @@ export default function InAppBanner({ theme }: { theme: Theme }) {
           }}
           accessibilityRole="button"
           accessibilityLabel={tr('New notification: {title}. Tap to read it.', { title: item.title })}
-          style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+          style={[styles.card, { backgroundColor: theme.card, borderColor: theme.line }]}>
           <View style={[styles.icon, { backgroundColor: theme.accent + '24' }]}>
             <Icon name={TOPIC_ICON[item.topic] ?? 'bell'} size={20} color={theme.accentInk} />
           </View>

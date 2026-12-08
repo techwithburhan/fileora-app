@@ -11,10 +11,11 @@ import Icon from '../components/Icon';
 import PressableScale from '../components/PressableScale';
 import { formatBytes, formatDate } from '../store/files';
 import { FileRec, ScanDoc, store, useStore } from '../store/store';
-import { Theme } from '../theme';
+import { glass, Theme } from '../theme';
 import { type } from '../typography';
 import Appear from '../components/Appear';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 type Entry = { key: string; name: string; meta: string; at: number; thumb?: FileRec; doc?: ScanDoc; file?: FileRec };
 
@@ -56,6 +57,7 @@ export default function RecycleBinScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title="Recycle Bin" theme={theme} onBack={() => nav.goBack()} />
       <FlatList
         data={entries}
@@ -83,7 +85,7 @@ export default function RecycleBinScreen({ theme }: { theme: Theme }) {
         }
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 30).duration(260)} layout={LinearTransition.duration(220)}>
-            <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+            <View style={[styles.row, glass(theme, undefined, true)]}>
               {item.thumb ? <FileThumb path={item.thumb.path} mime={item.thumb.mime} name={item.thumb.name} theme={theme} size={44} /> : <Icon name="pages" size={28} color={theme.muted} />}
               <View style={styles.flex}>
                 <Text style={[type.heading, { color: theme.ink }]} numberOfLines={1}>

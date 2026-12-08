@@ -64,7 +64,7 @@ export default function DailyPopup({ theme }: { theme: Theme }) {
         style={[
           styles.card,
           theme.dark ? styles.shadowDark : styles.shadowLight,
-          { backgroundColor: theme.surface, borderColor: theme.line },
+          { backgroundColor: theme.card, borderColor: theme.line },
         ]}
         accessibilityRole="summary"
         accessibilityLiveRegion="polite"

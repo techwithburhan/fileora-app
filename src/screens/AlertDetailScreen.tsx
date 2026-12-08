@@ -24,6 +24,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { Theme } from '../theme';
 import { type } from '../typography';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 /** Category name as people see it in Settings ("all" = Important). */
 export function categoryName(topic: string): string {
@@ -90,6 +91,7 @@ export default function AlertDetailScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title={tr('Alert')} theme={theme} onBack={() => nav.goBack()} action={item ? { icon: 'trash', label: tr('Delete alert: {title}', { title: item.title }), onPress: remove } : undefined} />
       {!item ? (
         checking ? (

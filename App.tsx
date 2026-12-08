@@ -41,6 +41,7 @@ import SharedScreen from './src/screens/SharedScreen';
 import { shareTarget } from './src/lib/sharedKinds';
 import { isAvailable, toolById } from './src/data/tools';
 import RecycleBinScreen from './src/screens/RecycleBinScreen';
+import AdsScreen from './src/screens/AdsScreen';
 import CloudScreen from './src/screens/CloudScreen';
 import { native } from './src/lib/native';
 import SettingsScreen from './src/screens/SettingsScreen';
@@ -48,7 +49,9 @@ import ToolScreen from './src/screens/ToolScreen';
 import ToolsScreen from './src/screens/ToolsScreen';
 import WebScreen from './src/screens/WebScreen';
 import { store } from './src/store/store';
-import { startCredits } from './src/credits/credits';
+import { setCreditsRoute, startCredits } from './src/credits/credits';
+import { CreditsLock, CreditsWarn } from './src/credits/CreditsPopups';
+import Backdrop from './src/components/Backdrop';
 import { navigationRef, RootStackParamList, TabParamList } from './src/navigation/types';
 import { setAnalyticsEnabled, trackScreen } from './src/analytics';
 import { Theme, useTheme } from './src/theme';
@@ -83,6 +86,7 @@ function TabsScreen({ theme }: { theme: Theme }) {
   const tab = getFocusedRouteNameFromRoute(useRoute()) ?? 'Home';
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+    <Backdrop theme={theme} />
     {/* one top bar for every tab: it stays still while the tabs switch (no second logo or shadow edge) */}
     <AppHeader theme={theme} scrollY={headerScroll} search={tab !== 'Tools'} />
     <Tabs.Navigator
@@ -228,6 +232,7 @@ export default function App() {
               onStateChange={() => {
                 const r = navigationRef.getCurrentRoute();
                 if (r) trackScreen(r.name);
+                setCreditsRoute(r?.name); // 1.4: the "credits used up" popup covers tool screens
               }}>
               {/* app 1.2: the iPhone's push animation on both platforms (parallax, smooth easing) */}
               <Stack.Navigator screenOptions={{ headerShown: false, animation: rtl ? 'ios_from_left' : 'ios_from_right', gestureEnabled: true, contentStyle: { backgroundColor: theme.bg } }}>
@@ -241,6 +246,7 @@ export default function App() {
                 <Stack.Screen name="ScanDoc">{() => <ScanDocScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="Shared">{() => <SharedScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="RecycleBin">{() => <RecycleBinScreen theme={theme} />}</Stack.Screen>
+                <Stack.Screen name="Ads">{() => <AdsScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="Cloud">{() => <CloudScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="Blog">{() => <BlogScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="Promo">{() => <PromoScreen theme={theme} />}</Stack.Screen>
@@ -255,6 +261,9 @@ export default function App() {
             </NavigationContainer>
             {/* first-launch permissions screen: mounted under the splash, seen as soon as it fades */}
             {needsSetup && !gate && <Onboarding theme={theme} />}
+            {/* 1.4: App Center → Credits popups (under the update/maintenance screens of RemoteGate) */}
+            {!splash && <CreditsLock theme={theme} />}
+            <CreditsWarn theme={theme} ready={!splash && !needsSetup && navReady} />
             <RemoteGate />
             {!splash && <FestivalOverlay />}
             <InAppBanner theme={theme} />

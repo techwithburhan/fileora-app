@@ -16,11 +16,12 @@ import { featureMessage, screenState } from '../navigation/nav';
 import { isNative } from '../data/nativeTools';
 import { RootStackParamList } from '../navigation/types';
 import { trackTool } from '../analytics';
-import { catColor, Theme } from '../theme';
+import { glass, catColor, Theme } from '../theme';
 import { type } from '../typography';
 import AdBanner from '../ads/AdBanner';
 import Appear from '../components/Appear';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 export default function ToolScreen({ theme }: { theme: Theme }) {
   const nav = useNavigation();
@@ -56,6 +57,7 @@ export default function ToolScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title={cat?.name ?? 'Tool'} theme={theme} onBack={() => nav.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         {ui.breadcrumbs && (
@@ -84,7 +86,7 @@ export default function ToolScreen({ theme }: { theme: Theme }) {
         </Appear>
         {/* 1.2.5: the where-it-runs box follows the same App Center switch as the badges */}
         {(!cfg?.badges || (tool.exec === 'server' ? cfg.badges.server : cfg.badges.device)) && (
-          <Appear delay={200} duration={450} style={[styles.where, { backgroundColor: theme.surface, borderColor: theme.line }, !available && isApiTool(tool) && styles.dim]}>
+          <Appear delay={200} duration={450} style={[styles.where, glass(theme), !available && isApiTool(tool) && styles.dim]}>
             <Icon name={where.icon} size={22} color={tool.exec === 'browser' ? theme.accent : theme.link} />
             <View style={styles.flex}>
               <Text style={[styles.whereTitle, { color: theme.ink }]}>{where.title}</Text>
@@ -146,7 +148,7 @@ export default function ToolScreen({ theme }: { theme: Theme }) {
               Questions & answers
             </Text>
             {info.faq.map((x, i) => (
-              <View key={i} style={[styles.qa, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+              <View key={i} style={[styles.qa, glass(theme)]}>
                 <Pressable onPress={() => setOpenQ(openQ === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: openQ === i }} style={styles.qRow}>
                   <Text style={[type.heading, styles.flex, { color: theme.ink }]}>{x.q}</Text>
                   <Icon name={openQ === i ? 'up' : 'down'} size={18} color={theme.ink2} />

@@ -108,6 +108,21 @@ export function unitFor(p: AdPlacement): string | null {
   return ADMOB_APP_ID_LIVE ? u : null;
 }
 
+/** app 1.4: the rewarded video for "Renew credits" (also during ad-free hours: renewing is the person's choice). */
+export function rewardUnit(): string | null {
+  const c = remote.get().config?.ads;
+  const u = c?.on ? c.units.reward_adfree : undefined;
+  if (!u) return null;
+  if (u === 'test') return TEST.reward_adfree;
+  return ADMOB_APP_ID_LIVE ? u : null;
+}
+
+/** app 1.4: Settings → Ads shows whether ads are on: App Center switch, and no ad-free hours running. */
+export function adsShowing(): boolean {
+  const c = remote.get().config?.ads;
+  return !!c?.on && Object.values(c.units).some(Boolean) && !adFreeUntil();
+}
+
 /* ---------- consent and start ---------- */
 
 let starting: Promise<boolean> | null = null;
@@ -259,11 +274,15 @@ export function watchForAdFree(): Promise<'ok' | 'closed' | 'noad'> {
 }
 
 /** app 1.3: a rewarded video for something else (Credits → Renew credits); onEarned runs when Google grants the reward. */
-export async function watchRewarded(onEarned: () => void): Promise<'ok' | 'closed' | 'noad'> {
-  const unit = unitFor('reward_adfree');
+export async function watchRewarded(
+  onEarned: () => void,
+  /** app 1.4: Google sends a signed confirmation with these to the processing server (AdMob SSV) */
+  ssv?: { userId: string; customData: string },
+): Promise<'ok' | 'closed' | 'noad'> {
+  const unit = ssv ? rewardUnit() : unitFor('reward_adfree');
   if (!unit || !(await ensureAds())) return 'noad';
   return new Promise(resolve => {
-    const ad = RewardedAd.createForAdRequest(unit);
+    const ad = RewardedAd.createForAdRequest(unit, ssv ? { serverSideVerificationOptions: ssv } : undefined);
     let earned = false;
     let settled = false;
     const offs: (() => void)[] = [];

@@ -93,7 +93,7 @@ export default function AnimatedTabBar({ state, navigation, insets, theme }: Bot
   const pill = useAnimatedStyle(() => ({ width: w.value / count, opacity: visible.value, transform: [{ translateX: x.value }] }));
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8), backgroundColor: theme.header, borderTopColor: theme.line }]}>
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8), backgroundColor: theme.surface, borderTopColor: theme.glassLine }]}>
       <View style={styles.row} onLayout={onLayout} accessibilityRole="tablist">
         <Animated.View style={[styles.pillWrap, pill]} pointerEvents="none">
           <View style={[styles.pill, { backgroundColor: theme.accent + (theme.dark ? '29' : '1F') }]} />

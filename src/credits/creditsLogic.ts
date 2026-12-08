@@ -92,7 +92,7 @@ export function view(
     share: Math.min(100, (used / cfg.limit_mb) * 100),
     atThreshold: used >= threshold,
     full,
-    blocked: full && cfg.block,
+    blocked: full && cfg.lock.on,
     renew: cfg.renew_mb,
     cfg,
   };
@@ -103,4 +103,61 @@ export function fmtMB(mb: number): string {
   if (mb > 0 && mb < 10)
     return (Math.floor(mb * 10) / 10).toFixed(1).replace(/\.0$/, '');
   return String(Math.round(mb));
+}
+
+/** app 1.4: usage after "Renew credits": the whole limit again, or App Center's renew amount off the MB used. */
+export function renewedBytes(bytes: number, cfg: CreditsConfig): number {
+  return cfg.renew_full ? 0 : Math.max(0, bytes - cfg.renew_mb * MB);
+}
+
+/** app 1.4: should the "credits running low" popup show now? (Not once the credits are used up: the lock popup shows then.) */
+export function warnDue(
+  v: CreditsView,
+  last: { at: number; period: string },
+  shownThisStart: boolean,
+  now = new Date(),
+): boolean {
+  const cfg = v.cfg;
+  if (!cfg || !v.on || v.full || !cfg.warn.on || v.share < cfg.warn.pct)
+    return false;
+  switch (cfg.warn.every) {
+    case 'start':
+      return !shownThisStart;
+    case 'hours':
+      return now.getTime() - last.at >= cfg.warn.hours * 3600000;
+    case 'day':
+      return (
+        periodKey('daily', new Date(last.at || 0)) !== periodKey('daily', now)
+      );
+    default:
+      return last.period !== `${periodKey(cfg.reset, now)}:e${cfg.epoch}`;
+  }
+}
+
+/** app 1.4: the key warnDue compares for "once per period". */
+export function warnPeriod(cfg: CreditsConfig, now = new Date()): string {
+  return `${periodKey(cfg.reset, now)}:e${cfg.epoch}`;
+}
+
+/** app 1.4: screens that count as tools (they wait while the credits are used up). */
+export const TOOL_ROUTES = [
+  'Tool',
+  'Process',
+  'ScanEditor',
+  'Scanner',
+  'Shared',
+];
+
+/** app 1.4: should the "credits used up" popup cover this screen? */
+export function lockCovers(v: CreditsView, route: string | undefined): boolean {
+  if (!v.on || !v.full || !v.cfg?.lock.on) return false;
+  return v.cfg.lock.scope === 'app' || (!!route && TOOL_ROUTES.includes(route));
+}
+
+/** app 1.4: App Center texts may hold {used}, {limit} and {left}. */
+export function fillCredits(text: string, v: CreditsView): string {
+  return text.replace(
+    /\{(used|limit|left)\}/g,
+    (_m, k: 'used' | 'limit' | 'left') => fmtMB(v[k]),
+  );
 }

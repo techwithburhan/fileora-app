@@ -12,17 +12,19 @@ import Icon from '../components/Icon';
 import PressableScale from '../components/PressableScale';
 import { openLink } from '../lib/links';
 import { remote, useRemote } from '../remote/remote';
-import { Theme } from '../theme';
+import { glass, Theme } from '../theme';
 import { type } from '../typography';
 import Appear from '../components/Appear';
 import PullRefresh from '../components/PullRefresh';
 import Animated from 'react-native-reanimated';
+import Backdrop from '../components/Backdrop';
 
 export default function PromoScreen({ theme }: { theme: Theme }) {
   const nav = useNavigation();
   const promo = useRemote(s => s.config?.promo ?? null);
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader
         title={promo?.title || 'Promotions'}
         theme={theme}
@@ -40,7 +42,7 @@ export default function PromoScreen({ theme }: { theme: Theme }) {
             key={it.id} delay={Math.min(i, 6) * 60} duration={380}
             style={[
               styles.card,
-              { backgroundColor: theme.surface, borderColor: theme.line },
+              glass(theme),
             ]}
           >
             {it.image ? (

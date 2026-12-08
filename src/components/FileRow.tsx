@@ -7,7 +7,7 @@ import PressableScale from './PressableScale';
 import { formatBytes, formatDate } from '../store/files';
 import { FileRec } from '../store/store';
 import { toolById } from '../data/tools';
-import { Theme } from '../theme';
+import { glass, Theme } from '../theme';
 import { type } from '../typography';
 import { tr } from '../i18n/i18n';
 
@@ -37,7 +37,7 @@ export default function FileRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${file.name}, ${meta}. ${tr('Open')}`}
-      style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+      style={[styles.row, glass(theme, undefined, true)]}>
       <FileThumb path={file.path} mime={file.mime} name={file.name} theme={theme} size={44} />
       <View style={styles.body}>
         <Text style={[type.heading, { color: theme.ink }]} numberOfLines={1}>

@@ -5,7 +5,7 @@ import Text from '../i18n/Text';
 import Icon, { IconName } from './Icon';
 import PressableScale from './PressableScale';
 import { isAvailable, Tool, toolState } from '../data/tools';
-import { catColor, Theme } from '../theme';
+import { glass, catColor, Theme } from '../theme';
 import Appear from './Appear';
 import { tr } from '../i18n/i18n';
 import { useRemote } from '../remote/remote';
@@ -39,7 +39,7 @@ export function ToolCard({ tool, theme, onPress, index = 0 }: { tool: Tool; them
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${tr(tool.name)}. ${tr(tool.desc)}`}
-        style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+        style={[styles.card, glass(theme, undefined, true)]}>
         <View style={[styles.icon, { backgroundColor: c + '1F' }]}>
           <Icon name={tool.cat as IconName} size={22} color={c} />
         </View>
@@ -63,7 +63,7 @@ export function ToolChip({ tool, theme, onPress, fill }: { tool: Tool; theme: Th
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={tool.name}
-      style={[styles.chip, fill && styles.chipFill, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+      style={[styles.chip, fill && styles.chipFill, glass(theme, undefined, true)]}>
       <View style={[styles.icon, { backgroundColor: c + '1F' }]}>
         <Icon name={tool.cat as IconName} size={22} color={c} />
       </View>

@@ -127,3 +127,28 @@ A "no" is never asked again automatically. If the permission is blocked, the app
 - **Text size default: Small** (0.9) after install; state saved by 1.2.7 with Normal moves to Small once
   (`store.textSizeV`).
 - Version 1.3.0 (versionCode 10300).
+
+## App 1.4.0
+
+Needs Fileora Core 2.30+ (and processing server 2.11+ for the server check).
+
+- **Credits popups** (`src/credits/CreditsPopups.tsx`, rules in `creditsLogic.ts`, tested):
+  - `CreditsWarn` "running low": from App Center `warn.pct`, as often as `warn.every`
+    (period | day | start | hours); can be closed ("Later").
+  - `CreditsLock` "used up": no close/skip. `lock.scope` = tools (screens Tool, Process, ScanEditor,
+    Scanner, Shared are covered; Back leaves the tool) or app (everything, Android back blocked).
+  - Texts/button/colour/glass-or-solid from App Center (`warn`, `lock`, `popup`); null = app's text.
+- **Renewal** (`renewCredits`): rewarded video (`rewardUnit()`, works during ad-free hours too); only
+  `EARNED_REWARD` renews; closed early = nothing; no video = `no_ad` (wait | renew). Renew gives the
+  whole limit (`renew_full`) or `renew_mb`.
+- **Server check** (`credits.server`): every upload sends `X-Fileora-Install` (random UUID kept in
+  `store.installId`, no personal data); the app shows the server's count (`GET /app/v1/credits`),
+  402 `need: credits` = used up. With `credits.ssv` the rewarded ad carries
+  `serverSideVerificationOptions {userId: installId, customData: 'credits'}`; Google's signed callback
+  renews on the server, the app waits for it (`pending` while it hasn't arrived).
+- **Settings → Ads & credits** (`AdsScreen`): ads on/off, credits card, how ads and credits work.
+- **Social icons** under the version (`SocialLinks`), from `links.social` (App Center → Manage → Links).
+- **Glass design**: `theme.glass()` (see-through card, light edge, soft shadow; flat in long lists),
+  `Backdrop` (static soft gradient + glows) on every screen, see-through header and tab bar. No real
+  blur (too heavy on mid-range Android); floating panels stay solid (`theme.card`).
+- Version 1.4.0 (versionCode 10400).

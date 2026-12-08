@@ -67,7 +67,7 @@ export default function Slider({ value, min, max, step = 1, suffix = '', label, 
         <View pointerEvents="none" style={[styles.track, { backgroundColor: theme.line }]}>
           <View style={[styles.fill, { width: `${f * 100}%`, backgroundColor: theme.accent }]} />
         </View>
-        <View pointerEvents="none" style={[styles.knob, { left: `${f * 100}%`, backgroundColor: theme.surface, borderColor: theme.accent }, active && styles.knobOn]} />
+        <View pointerEvents="none" style={[styles.knob, { left: `${f * 100}%`, backgroundColor: theme.card, borderColor: theme.accent }, active && styles.knobOn]} />
       </View>
       <Text style={[styles.out, { color: theme.ink }]}>
         {value}

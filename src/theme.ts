@@ -36,13 +36,23 @@ export type Theme = {
   warnInk: string;
   /** the app language when this theme was made (only so screens redraw when it changes) */
   lang?: string;
+  /* app 1.4: glass design */
+  /** solid card colour (where something must not show through, e.g. text over moving content) */
+  card: string;
+  /** thin light edge of glass cards */
+  glassLine: string;
+  /** soft shadow colour under glass cards */
+  shadow: string;
+  /** the page backdrop: base gradient (top, bottom) and two soft colour glows */
+  backdrop: [string, string, string, string];
 };
 
 const light: Theme = {
   dark: false,
-  bg: '#F4F7FB',
-  surface: '#FFFFFF',
-  surface2: '#EAF0F7',
+  bg: '#F2F6FC',
+  // 1.4: see-through glass over the soft page backdrop
+  surface: 'rgba(255,255,255,0.74)',
+  surface2: 'rgba(226,235,247,0.72)',
   line: '#DCE4EE',
   ink: brand.navy,
   ink2: '#26466F',
@@ -56,13 +66,17 @@ const light: Theme = {
   warnBg: '#FFF6E0',
   warnLine: '#F2D58A',
   warnInk: '#8A5A00',
+  card: '#FFFFFF',
+  glassLine: 'rgba(255,255,255,0.9)',
+  shadow: '#0B2A55',
+  backdrop: ['#F5F9FF', '#EAF1FA', 'rgba(0,109,252,0.16)', 'rgba(23,175,100,0.14)'],
 };
 
 const dark: Theme = {
   dark: true,
   bg: '#061223',
-  surface: '#0C1E36',
-  surface2: '#122A48',
+  surface: 'rgba(22,44,76,0.62)',
+  surface2: 'rgba(30,58,96,0.6)',
   line: '#1E3A5F',
   ink: '#EAF2FF',
   ink2: '#C7D6EC',
@@ -76,7 +90,33 @@ const dark: Theme = {
   warnBg: '#3A2A0B',
   warnLine: '#7A5A12',
   warnInk: '#F5C451',
+  card: '#0C1E36',
+  glassLine: 'rgba(255,255,255,0.12)',
+  shadow: '#000000',
+  backdrop: ['#071628', '#050E1C', 'rgba(0,109,252,0.22)', 'rgba(60,198,128,0.14)'],
 };
+
+/**
+ * app 1.4: a glass card — see-through surface, a thin light edge and a soft shadow (no real blur:
+ * that costs too much on mid-range Android phones; the soft backdrop gives the glass look instead).
+ */
+export function glass(theme: Theme, radius?: number, flat = false) {
+  if (flat) {
+    // long lists: no shadow (an iPhone draws a shadow under a see-through view off-screen, which slows scrolling)
+    return { backgroundColor: theme.surface, borderColor: theme.glassLine, borderWidth: 1, ...(radius ? { borderRadius: radius } : null) } as const;
+  }
+  return {
+    backgroundColor: theme.surface,
+    borderColor: theme.glassLine,
+    borderWidth: 1,
+    ...(radius ? { borderRadius: radius } : null),
+    shadowColor: theme.shadow,
+    shadowOpacity: theme.dark ? 0.35 : 0.08,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 0, // Android draws elevation shadows grey and heavy on see-through views
+  } as const;
+}
 
 /** Light or dark: the user's choice in Settings, otherwise the phone's setting. */
 export function useTheme(): Theme {

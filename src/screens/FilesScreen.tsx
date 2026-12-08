@@ -25,10 +25,11 @@ import { useFileActions } from '../components/FileActions';
 import { formatBytes, kindOf, openWithViewer } from '../store/files';
 import { FileRec, Source, store, useStore } from '../store/store';
 import { FileFilter, TabParamList } from '../navigation/types';
-import { catColor, Theme } from '../theme';
+import { glass, catColor, Theme } from '../theme';
 import { type } from '../typography';
 import Appear from '../components/Appear';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 const FOLDERS: { id: Source[]; key: string; label: string; icon: IconName }[] = [
   { id: ['downloaded'], key: 'downloaded', label: 'Downloads', icon: 'download' },
@@ -127,7 +128,7 @@ export default function FilesScreen({ theme }: { theme: Theme }) {
       </Text>
 
       {/* My Storage */}
-      <Appear duration={350} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+      <Appear duration={350} style={[styles.card, glass(theme)]}>
         <View style={styles.row}>
           <View style={[styles.icon, { backgroundColor: theme.accent + '1F' }]}>
             <Icon name="storage" size={21} color={theme.accentInk} />
@@ -179,7 +180,7 @@ export default function FilesScreen({ theme }: { theme: Theme }) {
 
       {/* Cloud Storage + Recycle Bin */}
       <View style={styles.pair}>
-        <PressableScale onPress={() => nav.navigate('Cloud')} accessibilityRole="button" style={[styles.card, styles.half, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+        <PressableScale onPress={() => nav.navigate('Cloud')} accessibilityRole="button" style={[styles.card, styles.half, glass(theme)]}>
           <View style={[styles.icon, { backgroundColor: theme.link + '1A' }]}>
             <Icon name="cloud" size={21} color={theme.link} />
           </View>
@@ -189,7 +190,7 @@ export default function FilesScreen({ theme }: { theme: Theme }) {
           </Text>
         </PressableScale>
         <Animated.View style={[styles.half, binStyle]}>
-        <PressableScale onPress={() => nav.navigate('RecycleBin')} accessibilityRole="button" style={[styles.card, styles.fill1, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+        <PressableScale onPress={() => nav.navigate('RecycleBin')} accessibilityRole="button" style={[styles.card, styles.fill1, glass(theme)]}>
           <View style={[styles.icon, { backgroundColor: theme.danger + '14' }]}>
             <Icon name="trash" size={20} color={theme.danger} />
           </View>
@@ -200,7 +201,7 @@ export default function FilesScreen({ theme }: { theme: Theme }) {
       </View>
 
       {/* Internal storage */}
-      <PressableScale onPress={browse} accessibilityRole="button" style={[styles.card, styles.row, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+      <PressableScale onPress={browse} accessibilityRole="button" style={[styles.card, styles.row, glass(theme)]}>
         <View style={[styles.icon, { backgroundColor: theme.surface2 }]}>
           <Icon name="phone" size={21} color={theme.ink2} />
         </View>
@@ -278,6 +279,7 @@ export default function FilesScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <FlatList<FileRec>
         data={shown}
         keyExtractor={f => f.id}

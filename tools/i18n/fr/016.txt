@@ -1,0 +1,42 @@
+1480|Publicités
+1481|Publicités et crédits
+1482|Les publicités sont désactivées
+1483|Les publicités sont activées
+1484|Les publicités sont activées, mais aucune n’est encore configurée pour ce téléphone
+1485|Presque terminé
+1486|À 100 %, l’app attend que vous renouveliez.
+1487|À 100 %, les outils attendent que vous renouveliez. Vos fichiers et résultats enregistrés restent accessibles.
+1488|À 100 %, les outils attendent que vous renouveliez.
+1489|À {pct} %, un rappel vous signale que vos crédits s’épuisent.
+1490|Renouvellement impossible
+1491|Les crédits ne sont renouvelés que si la vidéo est regardée jusqu’au bout. Veuillez réessayer.
+1492|Fileora sur les réseaux sociaux
+1493|Fileora sur {network}
+1494|À partir de {pct} % ({mb} Mo), des publicités s’affichent dans Paramètres jusqu’au renouvellement.
+1495|Google confirme votre vidéo. Vos crédits seront mis à jour dans un instant.
+1496|Fonctionnement des publicités et des crédits
+1497|Cela recommence chaque lundi.
+1498|Cela recommence chaque jour.
+1499|Cela recommence le 1er de chaque mois.
+1500|Pas de publicité pour le moment (heures sans pub)
+1501|Désactivé
+1502|Activé
+1503|Seule une vidéo regardée jusqu’au bout renouvelle vos crédits.
+1504|Vérifiez votre connexion internet et réessayez.
+1505|Veuillez mettre à jour l’app Fileora.
+1506|Renouveler : un appui vous redonne {n} Mo.
+1507|Renouveler : regardez une courte vidéo jusqu’au bout pour retrouver {n} Mo. Une vidéo fermée avant la fin ne renouvelle rien.
+1508|Le renouvellement lance une courte vidéo ; seule une vidéo regardée jusqu’au bout renouvelle.
+1509|Aucune limite de crédits pour le moment : utilisez les outils autant que vous voulez.
+1510|Aucune vidéo à afficher pour le moment. Réessayez dans une minute.
+1511|Vidéo non terminée
+1512|Regarder la vidéo et renouveler
+1513|Vous pouvez utiliser {limit} Mo de fichiers.
+1514|Vous avez utilisé tous vos crédits. Renouvelez-les pour utiliser à nouveau les outils.
+1515|Vous avez utilisé les {limit} Mo. Renouvelez vos crédits pour utiliser à nouveau les outils.
+1516|Il vous reste {left} Mo sur {limit} Mo. Renouvelez maintenant pour continuer sans interruption.
+1517|Vous avez de nouveau {n} Mo à utiliser.
+1518|Vos crédits s’épuisent
+1519|Vos crédits sont épuisés
+1520|Vos crédits sont épuisés. Renouvelez vos crédits dans l’app pour utiliser à nouveau les outils.
+1521|{left} Mo de crédits restants

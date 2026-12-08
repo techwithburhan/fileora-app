@@ -11,9 +11,10 @@ import { CATEGORIES, CategoryId } from '../data/tools';
 import { useVisibleTools } from '../remote/useTools';
 import { remote } from '../remote/remote';
 import { TabParamList } from '../navigation/types';
-import { Theme } from '../theme';
+import { glass, Theme } from '../theme';
 import PullRefresh from '../components/PullRefresh';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 
 export default function ToolsScreen({ theme }: { theme: Theme }) {
@@ -54,6 +55,7 @@ export default function ToolsScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <PullRefresh theme={theme} onRefresh={() => remote.refresh(true)} scrollY={scrollY}>
         <Animated.FlatList
         data={list}
@@ -67,7 +69,7 @@ export default function ToolsScreen({ theme }: { theme: Theme }) {
         columnWrapperStyle={styles.col}
         ListHeaderComponent={
           <View style={styles.head}>
-            <View style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+            <View style={[styles.search, glass(theme)]}>
               <Icon name="search" size={20} color={theme.muted} />
               <TextInput
                 ref={input}

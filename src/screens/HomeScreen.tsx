@@ -26,7 +26,7 @@ import { activityFiles } from '../store/activity';
 import { openRecord } from '../lib/openFile';
 import { useFileActions } from '../components/FileActions';
 import { ActivityTab } from '../navigation/types';
-import { brand, catColor, Theme } from '../theme';
+import { glass, brand, catColor, Theme } from '../theme';
 import { type } from '../typography';
 import Appear from '../components/Appear';
 import { useCells } from '../lib/useCells';
@@ -34,6 +34,7 @@ import { quickMode } from '../lib/quickMode';
 import PullRefresh from '../components/PullRefresh';
 import { tr } from '../i18n/i18n';
 import { FestivalBanner } from '../festival/Festival';
+import Backdrop from '../components/Backdrop';
 
 /** A soft circle that drifts very slowly in the hero (endless, UI thread; still when reduced motion is on). */
 function Blob({ size, color, x, y, dx, dy, ms }: { size: number; color: string; x: number; y: number; dx: number; dy: number; ms: number }) {
@@ -54,7 +55,7 @@ function Skeleton({ theme }: { theme: Theme }) {
   }, [o]);
   const s = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
-    <Animated.View style={[styles.post, { backgroundColor: theme.surface, borderColor: theme.line }, s]}>
+    <Animated.View style={[styles.post, glass(theme), s]}>
       <View style={[styles.postImg, { backgroundColor: theme.surface2 }]} />
       <View style={styles.postBody}>
         <View style={[styles.skLine, styles.w90, { backgroundColor: theme.surface2 }]} />
@@ -131,13 +132,14 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <PullRefresh theme={theme} onRefresh={() => remote.refresh(true)} scrollY={scrollY}>
         <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.content}>
         {/* Festival theme (App Center → Festival Themes) */}
         <FestivalBanner theme={theme} />
 
         {/* Hero: the website's homepage hero (headline, search, quick tools), then the main buttons */}
-        <View style={[styles.hero, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+        <View style={[styles.hero, glass(theme)]}>
           <Blob size={190} color={theme.accent} x={230} y={-90} dx={-10} dy={8} ms={7000} />
           <Blob size={120} color={brand.blue} x={-50} y={190} dx={12} dy={-6} ms={8000} />
           <Appear text delay={150} duration={500} style={[styles.kicker, { color: theme.accentInk }]}>
@@ -240,7 +242,7 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
                   onPress={() => nav.navigate('Tabs', { screen: 'Tools', params: { cat: c.id } })}
                   accessibilityRole="button"
                   accessibilityLabel={`${tr(c.name)}, ${tr(c.count === 1 ? '1 tool' : '{n} tools', { n: c.count })}`}
-                  style={[styles.cat, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+                  style={[styles.cat, glass(theme)]}>
                   <View style={[styles.catIcon, { backgroundColor: col + '1F' }]}>
                     <Icon name={c.id as IconName} size={22} color={col} />
                   </View>
@@ -282,7 +284,7 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
           ]}
         />
         {lists[tab].length === 0 ? (
-          <View style={[styles.empty, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+          <View style={[styles.empty, glass(theme)]}>
             <Icon name={tab === 'opened' ? 'clock' : tab === 'downloaded' ? 'download' : 'check'} size={22} color={theme.muted} />
             <Text style={[type.bodySm, styles.flex, { color: theme.muted }]}>
               {tab === 'downloaded'
@@ -300,7 +302,7 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
 
         {/* Usage, from this phone's history only */}
         {section('Your activity')}
-        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+        <View style={[styles.card, glass(theme)]}>
           {sum.tasks === 0 && byCat.length === 0 ? (
             <View style={styles.emptyChart}>
               <Icon name="pulse" size={26} color={theme.muted} />
@@ -369,7 +371,7 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
               onPress={() => nav.navigate('Web', { url: p.link, title: 'Blog' })}
               accessibilityRole="link"
               accessibilityLabel={p.title}
-              style={[styles.post, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+              style={[styles.post, glass(theme)]}>
               {p.image ? <Image source={{ uri: p.image }} style={styles.postImg} /> : <View style={[styles.postImg, { backgroundColor: theme.surface2 }]} />}
               <View style={styles.postBody}>
                 <Text style={[styles.postTitle, { color: theme.ink }]} numberOfLines={3}>

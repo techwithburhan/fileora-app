@@ -6,10 +6,11 @@ import { useNavigation } from '@react-navigation/native';
 import StackHeader from '../components/StackHeader';
 import PressableScale from '../components/PressableScale';
 import { getPosts, Post } from '../api/wp';
-import { brand, Theme } from '../theme';
+import { glass, brand, Theme } from '../theme';
 import Appear from '../components/Appear';
 import PullRefresh from '../components/PullRefresh';
 import { remote } from '../remote/remote';
+import Backdrop from '../components/Backdrop';
 
 export default function BlogScreen({ theme }: { theme: Theme }) {
   const nav = useNavigation();
@@ -46,6 +47,7 @@ export default function BlogScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title="Blog" theme={theme} onBack={() => nav.goBack()} />
       <PullRefresh theme={theme} onRefresh={() => Promise.all([load(1, true, true), remote.refresh(true)])}>
         <Animated.FlatList
@@ -75,7 +77,7 @@ export default function BlogScreen({ theme }: { theme: Theme }) {
               onPress={() => nav.navigate('Web', { url: item.link, title: 'Blog' })}
               accessibilityRole="link"
               accessibilityLabel={item.title}
-              style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+              style={[styles.card, glass(theme)]}>
               {item.image ? (
                 <Image source={{ uri: item.image }} style={[styles.img, { backgroundColor: theme.surface2 }]} resizeMode="cover" />
               ) : null}

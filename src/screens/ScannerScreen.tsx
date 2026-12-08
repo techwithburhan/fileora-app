@@ -19,10 +19,11 @@ import PressableScale from '../components/PressableScale';
 import { confirmClearAll, confirmDelete, confirmDeleteDoc, openRecord, shareRecord } from '../lib/openFile';
 import { formatDate } from '../store/files';
 import { FileRec, ScanDoc, store, useStore } from '../store/store';
-import { Theme } from '../theme';
+import { glass, Theme } from '../theme';
 import { type } from '../typography';
 import Appear from '../components/Appear';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 type Tab = 'images' | 'convert';
 type Sort = 'new' | 'old' | 'name';
@@ -176,6 +177,7 @@ export default function ScannerScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       {tab === 'images' ? (
         <FlatList<ScanDoc>
           key="images"
@@ -224,7 +226,7 @@ export default function ScannerScreen({ theme }: { theme: Theme }) {
               ]
           ).map((o, i) => (
             <Appear key={o.id} delay={i * 40} duration={220} exiting={FadeOut.duration(120)}>
-              <PressableScale onPress={() => start(o.id as 'camera')} accessibilityRole="button" style={[styles.pill, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+              <PressableScale onPress={() => start(o.id as 'camera')} accessibilityRole="button" style={[styles.pill, glass(theme)]}>
                 <Icon name={o.icon as IconName} size={21} color={theme.ink} />
                 <Text style={[type.button, { color: theme.ink }]}>{o.label}</Text>
               </PressableScale>
@@ -266,7 +268,7 @@ function DocRow({ doc, first, hasPdf, theme, onPress, onMore }: { doc: ScanDoc; 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${doc.name}, ${tr(n === 1 ? '1 page' : '{n} pages', { n })}${hasPdf ? ', ' + tr('PDF saved') : ''}`}
-      style={[styles.doc, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+      style={[styles.doc, glass(theme)]}>
       <View style={[styles.docThumb, { backgroundColor: theme.surface2 }]}>
         {first ? <Image source={{ uri: `file://${first.path}` }} style={styles.docImg} resizeMode="cover" /> : <Icon name="image" size={22} color={theme.muted} />}
         {!doc.openedAt && <View style={[styles.newDot, { backgroundColor: theme.link, borderColor: theme.surface }]} />}

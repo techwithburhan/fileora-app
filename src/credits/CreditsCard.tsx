@@ -15,9 +15,14 @@ import Alert from '../i18n/Alert';
 import Text from '../i18n/Text';
 import PressableScale from '../components/PressableScale';
 import AdBanner from '../ads/AdBanner';
-import { unitFor, watchRewarded } from '../ads/ads';
-import { fmtMB, renew, useCredits, CreditsView } from './credits';
-import { Theme } from '../theme';
+import {
+  fmtMB,
+  renewCredits,
+  useCredits,
+  CreditsView,
+  RenewResult,
+} from './credits';
+import { glass, Theme } from '../theme';
 import { type } from '../typography';
 import { tr } from '../i18n/i18n';
 
@@ -77,7 +82,7 @@ function Warn({ color }: { color: string }) {
 
 export function CreditsBanner({ theme }: { theme: Theme }) {
   const v = useCredits();
-  if (!v.on || !v.atThreshold) return null;
+  if (!v.on || !v.atThreshold || !v.cfg?.show_banner) return null;
   const p = palette(theme);
   return (
     <View
@@ -104,34 +109,47 @@ export function CreditsBanner({ theme }: { theme: Theme }) {
 }
 
 /** "Renew credits": instantly, or after a rewarded video when App Center asks for one and a video unit is set. */
-function useRenew() {
+/**
+ * "Renew credits" (app 1.4: renewCredits): a rewarded video when App Center asks for one — only a video
+ * watched to the end renews. Shared by Settings, the Ads screen and the popups.
+ */
+export function useRenew() {
   const [busy, setBusy] = useState(false);
-  const run = async (v: CreditsView) => {
-    if (busy || !v.cfg) return;
-    const done = () =>
+  const run = async (v: CreditsView): Promise<RenewResult | null> => {
+    if (busy || !v.cfg) return null;
+    setBusy(true);
+    const r = await renewCredits().catch(() => 'error' as const);
+    setBusy(false);
+    if (r === 'ok')
       Alert.alert(
         'Credits renewed',
-        tr('{n} MB added to your credits.', {
-          n: fmtMB(Math.min(v.renew, v.used)),
+        tr('You have {n} MB to use again.', {
+          n: fmtMB(
+            v.cfg.renew_full ? v.limit : Math.min(v.limit, v.left + v.renew),
+          ),
         }),
       );
-    if (v.cfg.renew_method === 'reward' && unitFor('reward_adfree')) {
-      setBusy(true);
-      let earned = false;
-      const r = await watchRewarded(() => {
-        earned = true;
-        renew();
-      }).catch(() => 'noad' as const);
-      setBusy(false);
-      if (earned || r === 'ok') done();
-      else if (r === 'noad') {
-        renew(); // no video available right now: never leave people stuck
-        done();
-      }
-      return;
-    }
-    renew();
-    done();
+    else if (r === 'pending')
+      Alert.alert(
+        'Almost done',
+        'Google is confirming your video. Your credits update in a moment.',
+      );
+    else if (r === 'closed')
+      Alert.alert(
+        'Video not finished',
+        'Credits are renewed only when the video is watched to the end. Please try again.',
+      );
+    else if (r === 'noad')
+      Alert.alert(
+        'No video right now',
+        'There is no video to show at the moment. Please try again in a minute.',
+      );
+    else
+      Alert.alert(
+        'Couldn’t renew',
+        'Please check your internet connection and try again.',
+      );
+    return r;
   };
   return { busy, run };
 }
@@ -149,10 +167,8 @@ export function CreditsCard({ theme }: { theme: Theme }) {
       <View
         style={[
           styles.card,
-          {
-            backgroundColor: low ? p.lowBg : theme.surface,
-            borderColor: low ? p.lowLine : theme.line,
-          },
+          glass(theme),
+          low && { backgroundColor: p.lowBg, borderColor: p.lowLine },
         ]}
       >
         <View style={styles.top}>
@@ -233,10 +249,13 @@ export function CreditsCard({ theme }: { theme: Theme }) {
         {v.cfg?.reset && v.cfg.reset !== 'never'
           ? ' ' + tr(RESET_NOTE[v.cfg.reset])
           : ''}
-        {v.cfg?.block
+        {v.cfg?.lock.on
+          ? ' ' + tr('At 100%, the tools wait until you renew.')
+          : ''}
+        {v.cfg?.renew_method === 'reward'
           ? ' ' +
             tr(
-              'At 100%, server tools wait until you renew. Tools that run on your phone always work.',
+              'Renewing plays a short video; only a video watched to the end renews.',
             )
           : ''}
       </Text>
@@ -252,7 +271,7 @@ const RESET_NOTE: Record<string, string> = {
 
 export function CreditsAdBox({ theme }: { theme: Theme }) {
   const v = useCredits();
-  if (!v.on || !v.atThreshold) return null;
+  if (!v.on || !v.atThreshold || !v.cfg?.show_adbox) return null;
   const p = palette(theme);
   const house = v.cfg?.house ?? null;
   return (

@@ -47,6 +47,7 @@ import { busy as task } from '../lib/busy';
 import Appear from '../components/Appear';
 import { tr, trMsg } from '../i18n/i18n';
 import { creditsNow } from '../credits/credits';
+import Backdrop from '../components/Backdrop';
 
 const PICK: Record<string, Accept> = { pdf: 'pdf', image: 'image', pdfimage: 'pdfimage', heic: 'heic', svg: 'svg', word: 'word', ppt: 'ppt', excel: 'excel', html: 'html', text: 'text' };
 type Done = { title: string; files: FileRec[]; notes: Record<string, string>; extra: RunResult['result']; zips?: { rec: FileRec; count: number }[]; failed?: { name: string; error: string }[] };
@@ -196,9 +197,9 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
 
   const run = async () => {
     if (!state?.ok || working) return;
-    // 1.3: App Center → Credits → "Pause server tools at 100%": phone tools always run
-    if (!onDevice && creditsNow().blocked) {
-      Alert.alert('Please renew credits', 'You have used all your credits. Renew them in Settings to use server tools again. Tools that run on your phone still work.', [
+    // 1.4: every tool waits (the popup covers this screen too; this catches a tap in the same moment)
+    if (creditsNow().blocked) {
+      Alert.alert('Please renew credits', 'You have used all your credits. Renew them to use the tools again.', [
         { text: 'Not now', style: 'cancel' },
         { text: 'Open Settings', onPress: () => nav.navigate('Tabs', { screen: 'Settings' }) },
       ]);
@@ -662,6 +663,7 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title={tool.name} theme={theme} onBack={() => nav.goBack()} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={scrollOn}>
         {S.error ? (
@@ -758,7 +760,7 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
 
       {(opening || (working && progressMode !== 'off')) && (
         <Appear duration={250} rise={false} exiting={FadeOut} style={[StyleSheet.absoluteFill, styles.busy]}>
-          <View style={[styles.busyCard, { backgroundColor: theme.surface }]} accessibilityLiveRegion="polite">
+          <View style={[styles.busyCard, { backgroundColor: theme.card }]} accessibilityLiveRegion="polite">
             {opening ? (
               <>
                 <ActivityIndicator color={theme.accent} size="large" />

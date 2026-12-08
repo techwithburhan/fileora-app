@@ -133,7 +133,7 @@ function Select({ choices, value, theme, onChange, label }: { choices: [string, 
       </PressableScale>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.scrim} onPress={() => setOpen(false)} accessibilityLabel={tr('Close')}>
-          <View style={[styles.sheet, { backgroundColor: theme.surface, paddingBottom: insets.bottom + 12 }]}>
+          <View style={[styles.sheet, { backgroundColor: theme.card, paddingBottom: insets.bottom + 12 }]}>
             <Text style={[type.section, styles.sheetTitle, { color: theme.ink }]}>{label}</Text>
             <FlatList
               data={choices}

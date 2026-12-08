@@ -22,6 +22,7 @@ import { Theme } from '../theme';
 import { type } from '../typography';
 import { tr } from '../i18n/i18n';
 import { Category, CATEGORIES, reportBody } from '../lib/report';
+import Backdrop from '../components/Backdrop';
 
 export default function ReportScreen({ theme }: { theme: Theme }) {
   const nav = useNavigation();
@@ -66,6 +67,7 @@ export default function ReportScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title={tr('Report a problem')} theme={theme} onBack={() => nav.goBack()} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

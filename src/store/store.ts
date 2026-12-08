@@ -53,6 +53,10 @@ type State = {
   textSizeV: number;
   /** app 1.3: Credits (App Center → Credits): bytes of finished tasks in the current period */
   credits: Credits;
+  /** app 1.4: random id of this install (no personal data); the processing server counts credits by it */
+  installId: string;
+  /** app 1.4: when the "credits running low" popup was last shown, and in which period */
+  creditsWarn: { at: number; period: string };
 };
 /** app 1.3: what Credits keeps on this phone. period = "<reset>:<day/week/month key>", epoch = App Center's "new period" counter. */
 export type Credits = { bytes: number; period: string; epoch: number };
@@ -64,7 +68,7 @@ export const TEXT_SIZES = [0.9, 1, 1.15, 1.3] as const;
 const FILE = `${DATA}/state.json`;
 const TRASH = `${DATA}/trash`;
 const MAX_EVENTS = 1000;
-let state: State = { v: 2, loaded: false, theme: 'system', lang: '', files: [], docs: [], bin: [], binDocs: [], events: [], clouds: {}, textSize: DEFAULT_TEXT_SIZE, textSizeV: 2, credits: { bytes: 0, period: '', epoch: 0 } };
+let state: State = { v: 2, loaded: false, theme: 'system', lang: '', files: [], docs: [], bin: [], binDocs: [], events: [], clouds: {}, textSize: DEFAULT_TEXT_SIZE, textSizeV: 2, credits: { bytes: 0, period: '', epoch: 0 }, installId: '', creditsWarn: { at: 0, period: '' } };
 const listeners = new Set<() => void>();
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -164,9 +168,14 @@ export const store = {
               : DEFAULT_TEXT_SIZE,
           textSizeV: 2,
           credits: cleanCredits(d.credits),
+          installId: typeof d.installId === 'string' && UUID.test(d.installId) ? d.installId : UUID.test(state.installId) ? state.installId : newInstallId(),
+          creditsWarn:
+            d.creditsWarn && typeof d.creditsWarn === 'object'
+              ? { at: Number(d.creditsWarn.at) || 0, period: String(d.creditsWarn.period || '').slice(0, 40) }
+              : { at: 0, period: '' },
         };
         emit();
-        if ((d.v ?? 1) < 2 || d.textSizeV !== 2) persist();
+        if ((d.v ?? 1) < 2 || d.textSizeV !== 2 || d.installId !== state.installId) persist();
         return;
       }
     } catch {
@@ -190,6 +199,14 @@ export const store = {
   },
   getCredits(): Credits {
     return state.credits;
+  },
+  /** app 1.4 */
+  installId(): string {
+    if (!UUID.test(state.installId)) set({ installId: newInstallId() });
+    return state.installId;
+  },
+  setCreditsWarn(w: { at: number; period: string }) {
+    set({ creditsWarn: w });
   },
   setLang(lang: string) {
     set({ lang });
@@ -343,6 +360,15 @@ export const store = {
     return () => doneHooks.delete(h);
   },
 };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A random UUID v4 for this install (Math.random is enough: it only has to be unique, not secret). */
+function newInstallId(): string {
+  const h = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16));
+  h[12] = '4';
+  h[16] = ((parseInt(h[16], 16) & 3) | 8).toString(16);
+  const x = h.join('');
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+}
 const doneHooks = new Set<(tool: string, bytes: number) => void>();
 
 function cleanCredits(c: unknown): Credits {

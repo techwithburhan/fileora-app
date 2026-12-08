@@ -167,7 +167,7 @@ export default function PullRefresh({ theme, onRefresh, scrollY: external, enabl
   return (
     <View style={styles.flex}>
       <Animated.View pointerEvents="none" style={[styles.indicator, indicator]} accessibilityLiveRegion="polite" accessibilityLabel={tr('Refreshing')}>
-        <View style={[styles.badge, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+        <View style={[styles.badge, { backgroundColor: theme.card, borderColor: theme.line }]}>
           <Animated.View style={[StyleSheet.absoluteFill, ring]}>
             <Svg width={SIZE} height={SIZE}>
               <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke={theme.line} strokeWidth={3} fill="none" />

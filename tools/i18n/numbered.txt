@@ -1476,3 +1476,45 @@
 1477|{n} MB added to your credits.
 1478|{used} MB used
 1479|{used} MB used of {limit} MB
+1480|Ads
+1481|Ads & credits
+1482|Ads are off
+1483|Ads are on
+1484|Ads are on, but none are set up for this phone yet
+1485|Almost done
+1486|At 100% the app waits until you renew.
+1487|At 100% the tools wait until you renew. Your files and saved results stay open.
+1488|At 100%, the tools wait until you renew.
+1489|At {pct}% you get a reminder that your credits are running low.
+1490|Couldn’t renew
+1491|Credits are renewed only when the video is watched to the end. Please try again.
+1492|Fileora on social media
+1493|Fileora on {network}
+1494|From {pct}% ({mb} MB) ads are shown in Settings until you renew.
+1495|Google is confirming your video. Your credits update in a moment.
+1496|How ads and credits work
+1497|It starts again every Monday.
+1498|It starts again every day.
+1499|It starts again on the 1st of every month.
+1500|No ads right now (ad-free hours)
+1501|Off
+1502|On
+1503|Only a video watched to the end renews your credits.
+1504|Please check your internet connection and try again.
+1505|Please update the Fileora app.
+1506|Renew: one tap gives you {n} MB again.
+1507|Renew: watch one short video to the end and get {n} MB again. A video closed early renews nothing.
+1508|Renewing plays a short video; only a video watched to the end renews.
+1509|There is no credit limit right now: use the tools as much as you like.
+1510|There is no video to show at the moment. Please try again in a minute.
+1511|Video not finished
+1512|Watch video & renew
+1513|You can use {limit} MB of files.
+1514|You have used all your credits. Renew them to use the tools again.
+1515|You have used all {limit} MB. Renew your credits to use the tools again.
+1516|You have {left} MB of {limit} MB left. Renew now to keep using the tools without a break.
+1517|You have {n} MB to use again.
+1518|Your credits are running low
+1519|Your credits are used up
+1520|Your credits are used up. Renew your credits in the app to use the tools again.
+1521|{left} MB of credits left

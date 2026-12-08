@@ -18,9 +18,10 @@ import PressableScale from '../components/PressableScale';
 import { buildNumber, remote, shownLatest, updateState, useRemote, type UpdateState } from '../remote/remote';
 import { APP_VERSION } from '../version';
 import { SHARE_URL } from '../config';
-import { Theme } from '../theme';
+import { glass, Theme } from '../theme';
 import { type } from '../typography';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 /** "just now", "5 min ago", "2 h ago", or the date. */
 export function agoText(ms: number, now = Date.now()): string {
@@ -103,6 +104,7 @@ export default function UpdateScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title={tr('App updates')} theme={theme} onBack={() => nav.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         {showUpdated && (
@@ -132,7 +134,7 @@ export default function UpdateScreen({ theme }: { theme: Theme }) {
           </Text>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.duration(340).delay(40)} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+        <Animated.View entering={FadeInDown.duration(340).delay(40)} style={[styles.card, glass(theme)]}>
           {row(tr('Installed version'), APP_VERSION, tr('Build {n}', { n: buildNumber(APP_VERSION) }))}
           {row(tr('Latest version'), latest || (u ? APP_VERSION : '—'), latest ? undefined : u ? tr('No newer version is published') : undefined)}
           {latest && u?.released ? row(tr('Released'), releasedText(u.released)) : null}
@@ -141,7 +143,7 @@ export default function UpdateScreen({ theme }: { theme: Theme }) {
         </Animated.View>
 
         {(st === 'available' || st === 'required') && !!u?.notes && (
-          <Animated.View entering={FadeInDown.duration(360).delay(80)} style={[styles.card, styles.notes, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+          <Animated.View entering={FadeInDown.duration(360).delay(80)} style={[styles.card, styles.notes, glass(theme)]}>
             <Text style={[type.overline, { color: theme.muted }]}>{tr('WHAT’S NEW')}</Text>
             <Text style={[type.body, { color: theme.ink2 }]} selectable>
               {u.notes}

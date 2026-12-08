@@ -282,7 +282,7 @@ export default function SelfTest() {
     return (
       <Modal visible transparent animationType="fade" onRequestClose={() => setDemoRows(null)}>
         <View style={styles.scrim}>
-          <View style={[styles.demoCard, { backgroundColor: theme.surface }]}>
+          <View style={[styles.demoCard, { backgroundColor: theme.card }]}>
             <Text style={[styles.title, styles.center, { color: theme.ink }]}>Converting…</Text>
             <View style={[styles.demoBar, { backgroundColor: theme.surface2 }]}>
               <View style={[styles.demoFill, demoRows.kind === 'upload' ? styles.demoUp : styles.demoSrv, { backgroundColor: theme.accent }]} />

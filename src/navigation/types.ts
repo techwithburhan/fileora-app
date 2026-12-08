@@ -32,6 +32,8 @@ export type RootStackParamList = {
   /** Images shared to Fileora from another app. */
   Shared: { files: Picked[] };
   RecycleBin: undefined;
+  /** app 1.4: Settings → Ads & credits */
+  Ads: undefined;
   Cloud: undefined;
   Blog: undefined;
   /** App Center → Promotions */

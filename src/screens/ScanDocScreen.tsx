@@ -21,6 +21,7 @@ import { Theme } from '../theme';
 import { type } from '../typography';
 import { SAVED_WHERE } from '../store/files';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 export default function ScanDocScreen({ theme }: { theme: Theme }) {
   const nav = useNavigation();
@@ -85,6 +86,7 @@ export default function ScanDocScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <StackHeader title={doc.name} theme={theme} onBack={() => nav.goBack()} />
       <FlatList
         data={pages}

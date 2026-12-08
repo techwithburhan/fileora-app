@@ -1,0 +1,42 @@
+1480|Anuncios
+1481|Anuncios y créditos
+1482|Los anuncios están desactivados
+1483|Los anuncios están activados
+1484|Los anuncios están activados, pero aún no hay ninguno configurado para este teléfono
+1485|Casi listo
+1486|Al 100%, la app espera hasta que renueves.
+1487|Al 100%, las herramientas esperan hasta que renueves. Tus archivos y resultados guardados siguen disponibles.
+1488|Al 100%, las herramientas esperan hasta que renueves.
+1489|Al {pct}% recibes un aviso de que tus créditos se están agotando.
+1490|No se pudo renovar
+1491|Los créditos solo se renuevan cuando el video se ve hasta el final. Inténtalo de nuevo.
+1492|Fileora en redes sociales
+1493|Fileora en {network}
+1494|Desde el {pct}% ({mb} MB) se muestran anuncios en Ajustes hasta que renueves.
+1495|Google está confirmando tu video. Tus créditos se actualizarán en un momento.
+1496|Cómo funcionan los anuncios y los créditos
+1497|Se reinicia cada lunes.
+1498|Se reinicia cada día.
+1499|Se reinicia el día 1 de cada mes.
+1500|Sin anuncios ahora (horas sin anuncios)
+1501|Desactivado
+1502|Activado
+1503|Solo un video visto hasta el final renueva tus créditos.
+1504|Comprueba tu conexión a internet e inténtalo de nuevo.
+1505|Actualiza la app de Fileora.
+1506|Renovar: un toque te da {n} MB de nuevo.
+1507|Renovar: mira un video corto hasta el final y obtén {n} MB de nuevo. Un video cerrado antes no renueva nada.
+1508|Renovar reproduce un video corto; solo un video visto hasta el final renueva.
+1509|Ahora no hay límite de créditos: usa las herramientas todo lo que quieras.
+1510|No hay ningún video para mostrar en este momento. Inténtalo de nuevo en un minuto.
+1511|Video no terminado
+1512|Ver video y renovar
+1513|Puedes usar {limit} MB de archivos.
+1514|Has usado todos tus créditos. Renuévalos para volver a usar las herramientas.
+1515|Has usado los {limit} MB. Renueva tus créditos para volver a usar las herramientas.
+1516|Te quedan {left} MB de {limit} MB. Renueva ahora para seguir usando las herramientas sin interrupciones.
+1517|Tienes {n} MB para usar de nuevo.
+1518|Tus créditos se están agotando
+1519|Tus créditos se agotaron
+1520|Tus créditos se agotaron. Renueva tus créditos en la app para volver a usar las herramientas.
+1521|Quedan {left} MB de créditos

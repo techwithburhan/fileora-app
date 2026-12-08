@@ -85,7 +85,24 @@ export type CreditsConfig = {
   epoch: number;
   /** the site's own ad in the ad box (https link only) */
   house: { title: string; text: string; url: string; cta: string } | null;
+  /* app 1.4 (plugin 2.30) */
+  /** renew = the whole limit again (false: renew_mb off the MB used) */
+  renew_full: boolean;
+  /** no rewarded video available right now: wait (try again) | renew */
+  no_ad: 'wait' | 'renew';
+  /** "credits running low" popup (can be closed); title/text/btn null = the app's own text */
+  warn: { on: boolean; pct: number; every: 'period' | 'day' | 'start' | 'hours'; hours: number; title: string | null; text: string | null; btn: string | null };
+  /** "credits used up" popup: no close button; tools (or the whole app) wait until renewed */
+  lock: { on: boolean; scope: 'tools' | 'app'; title: string | null; text: string | null; btn: string | null };
+  popup: { accent: string; style: 'glass' | 'solid' };
+  show_banner: boolean;
+  show_adbox: boolean;
+  /** the processing server keeps the count (GET /app/v1/credits) */
+  server: boolean;
+  /** only Google's signed confirmation of the video renews (AdMob SSV) */
+  ssv: boolean;
 };
+export type SocialLinks = Partial<Record<'linkedin' | 'instagram' | 'youtube' | 'facebook', string>>;
 export type PromoItem = { id: string; title: string; text: string; image: string; button: string; link: string };
 export type Promo = { title: string; intro: string; items: PromoItem[] };
 export type Popup = { id: string; title: string; text: string; button: string; link: string; freq: 'daily' | 'once' | 'always' };
@@ -137,7 +154,7 @@ export type RemoteConfig = {
     /** app 1.2.5 (plugin 2.25): false = App Center doesn't announce the newest version yet; released = its release time (Unix seconds, 0 = unknown) */
     available: boolean; released: number;
   };
-  links: { terms: string; privacy: string; contact: string; share: string; share_text: string };
+  links: { terms: string; privacy: string; contact: string; share: string; share_text: string; social: SocialLinks };
   popular: string[];
   /** null = App Center has no navigation (older plugin): the app uses its built-in one */
   nav: Nav | null;
@@ -419,6 +436,10 @@ function cleanCredits(v: unknown): CreditsConfig | null {
   const str = (x: unknown, max: number) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
   const h = c.house && typeof c.house === 'object' ? (c.house as Record<string, unknown>) : null;
   const url = h ? str(h.url, 500) : '';
+  const obj = (x: unknown) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : null);
+  const w = obj(c.warn);
+  const l = obj(c.lock);
+  const pp = obj(c.popup);
   return {
     on: true,
     limit_mb: num(c.limit_mb, 10, 100000, 500),
@@ -429,7 +450,50 @@ function cleanCredits(v: unknown): CreditsConfig | null {
     block: c.block === true,
     epoch: num(c.epoch, 1, 1e9, 1),
     house: h && str(h.title, 60) && /^https:\/\/[^\s]+$/i.test(url) ? { title: str(h.title, 60), text: str(h.text, 140), url, cta: str(h.cta, 24) || 'Open' } : null,
+    renew_full: c.renew_full !== false,
+    no_ad: c.no_ad === 'renew' ? 'renew' : 'wait',
+    warn: {
+      // plugin 2.29 sends no "warn": no low-credit popup there (as in app 1.3)
+      on: !!w && w.on !== false,
+      pct: num(w?.pct, 10, 99, 80),
+      every: w?.every === 'day' || w?.every === 'start' || w?.every === 'hours' ? w.every : 'period',
+      hours: num(w?.hours, 1, 168, 6),
+      title: str(w?.title, 60) || null,
+      text: str(w?.text, 200) || null,
+      btn: str(w?.btn, 24) || null,
+    },
+    lock: {
+      // plugin 2.29 had "block" (server tools wait at 100%): same meaning, tools scope
+      on: l ? l.on !== false : c.block === true,
+      scope: l?.scope === 'app' ? 'app' : 'tools',
+      title: str(l?.title, 60) || null,
+      text: str(l?.text, 200) || null,
+      btn: str(l?.btn, 24) || null,
+    },
+    popup: { accent: /^#[0-9a-f]{6}$/i.test(str(pp?.accent, 7)) ? str(pp?.accent, 7) : '#2A63C9', style: pp?.style === 'solid' ? 'solid' : 'glass' },
+    show_banner: c.show_banner !== false,
+    show_adbox: c.show_adbox !== false,
+    server: c.server === true,
+    ssv: c.ssv === true,
   };
+}
+
+const SOCIAL_HOSTS: Record<keyof SocialLinks, RegExp> = {
+  linkedin: /^https:\/\/([a-z0-9-]+\.)*linkedin\.com\//i,
+  instagram: /^https:\/\/([a-z0-9-]+\.)*instagram\.com\//i,
+  youtube: /^https:\/\/(([a-z0-9-]+\.)*youtube\.com|youtu\.be)\//i,
+  facebook: /^https:\/\/([a-z0-9-]+\.)*facebook\.com\//i,
+};
+/** app 1.4: App Center → Manage → Links → social profiles; only https links on each network's own site. */
+function cleanSocial(v: unknown): SocialLinks {
+  const out: SocialLinks = {};
+  if (!v || typeof v !== 'object') return out;
+  const o = v as Record<string, unknown>;
+  (Object.keys(SOCIAL_HOSTS) as (keyof SocialLinks)[]).forEach(k => {
+    const u = typeof o[k] === 'string' ? (o[k] as string).trim().slice(0, 300) : '';
+    if (u && !/\s/.test(u) && SOCIAL_HOSTS[k].test(u)) out[k] = u;
+  });
+  return out;
 }
 
 function cleanPromo(v: unknown): Promo | null {
@@ -541,7 +605,7 @@ function clean(j: unknown): RemoteConfig | null {
       available: c.update?.available !== false,
       released: Math.max(0, Math.floor(Number(c.update?.released) || 0)),
     },
-    links: { terms: str(c.links?.terms), privacy: str(c.links?.privacy), contact: str(c.links?.contact), share: str(c.links?.share) || SITE, share_text: str(c.links?.share_text) },
+    links: { terms: str(c.links?.terms), privacy: str(c.links?.privacy), contact: str(c.links?.contact), share: str(c.links?.share) || SITE, share_text: str(c.links?.share_text), social: cleanSocial(c.links?.social) },
     popular: arr(c.popular),
     nav: 'controls' in c ? cleanNav(c.nav) : withAlerts(cleanNav(c.nav)), // "controls" = plugin 2.14+
     tracking: c.tracking !== false,

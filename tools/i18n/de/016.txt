@@ -1,0 +1,42 @@
+1480|Werbung
+1481|Werbung & Credits
+1482|Werbung ist aus
+1483|Werbung ist an
+1484|Werbung ist an, aber für dieses Handy ist noch keine eingerichtet
+1485|Fast fertig
+1486|Bei 100 % wartet die App, bis du erneuerst.
+1487|Bei 100 % warten die Tools, bis du erneuerst. Deine Dateien und gespeicherten Ergebnisse bleiben offen.
+1488|Bei 100 % warten die Tools, bis du erneuerst.
+1489|Bei {pct} % erinnern wir dich, dass deine Credits zur Neige gehen.
+1490|Erneuern nicht möglich
+1491|Credits werden nur erneuert, wenn das Video bis zum Ende angesehen wird. Bitte versuche es erneut.
+1492|Fileora in sozialen Medien
+1493|Fileora auf {network}
+1494|Ab {pct} % ({mb} MB) wird in den Einstellungen Werbung angezeigt, bis du erneuerst.
+1495|Google bestätigt dein Video. Deine Credits werden gleich aktualisiert.
+1496|So funktionieren Werbung und Credits
+1497|Es beginnt jeden Montag neu.
+1498|Es beginnt jeden Tag neu.
+1499|Es beginnt am 1. jedes Monats neu.
+1500|Gerade keine Werbung (werbefreie Stunden)
+1501|Aus
+1502|An
+1503|Nur ein bis zum Ende angesehenes Video erneuert deine Credits.
+1504|Bitte prüfe deine Internetverbindung und versuche es erneut.
+1505|Bitte aktualisiere die Fileora-App.
+1506|Erneuern: Ein Tippen gibt dir wieder {n} MB.
+1507|Erneuern: Sieh dir ein kurzes Video bis zum Ende an und erhalte wieder {n} MB. Ein vorzeitig geschlossenes Video erneuert nichts.
+1508|Beim Erneuern läuft ein kurzes Video; nur ein bis zum Ende angesehenes Video erneuert.
+1509|Gerade gibt es kein Credit-Limit: Nutze die Tools so viel du möchtest.
+1510|Gerade gibt es kein Video. Bitte versuche es in einer Minute erneut.
+1511|Video nicht beendet
+1512|Video ansehen & erneuern
+1513|Du kannst {limit} MB an Dateien nutzen.
+1514|Du hast alle Credits verbraucht. Erneuere sie, um die Tools wieder zu nutzen.
+1515|Du hast alle {limit} MB verbraucht. Erneuere deine Credits, um die Tools wieder zu nutzen.
+1516|Du hast noch {left} MB von {limit} MB. Erneuere jetzt, um die Tools ohne Pause weiter zu nutzen.
+1517|Du hast wieder {n} MB zur Verfügung.
+1518|Deine Credits gehen zur Neige
+1519|Deine Credits sind aufgebraucht
+1520|Deine Credits sind aufgebraucht. Erneuere deine Credits in der App, um die Tools wieder zu nutzen.
+1521|Noch {left} MB Credits

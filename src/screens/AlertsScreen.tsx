@@ -23,6 +23,7 @@ import Appear from '../components/Appear';
 import PullRefresh from '../components/PullRefresh';
 import Animated from 'react-native-reanimated';
 import { tr } from '../i18n/i18n';
+import Backdrop from '../components/Backdrop';
 
 const TOPIC_ICON: Record<string, IconName> = {
   all: 'bell',
@@ -177,6 +178,7 @@ export default function AlertsScreen({ theme }: { theme: Theme }) {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <PullRefresh theme={theme} onRefresh={() => remote.refresh(true)}>
         <Animated.FlatList
         data={items}

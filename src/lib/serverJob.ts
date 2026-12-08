@@ -20,6 +20,7 @@ import { apiBase } from '../remote/remote';
 import { DATA, safeName, stripScheme } from '../store/files';
 import { tr } from '../i18n/i18n';
 import { readJsonSafe, writeJsonSafe } from './safeFile';
+import { store } from '../store/store';
 
 export type JobStatus = {
   status: 'queued' | 'running' | 'done' | 'failed'; ahead?: number; name?: string; size?: number; error?: string; kind?: string;
@@ -52,6 +53,13 @@ export type JobResult = {
 };
 
 class Unreachable extends Error {}
+/** app 1.4: the processing server refused the task because the credits are used up. */
+export class CreditsUsedUp extends Error {}
+/** app 1.4: credits.ts sets this to show the "used up" popup when the server refuses a task. */
+let creditsRefused: () => void = () => {};
+export function onCreditsRefused(fn: () => void) {
+  creditsRefused = fn;
+}
 
 /** No data got through for this long during an upload: it is stopped and started again. */
 export const STALL_MS = 45000;
@@ -125,6 +133,8 @@ function sendForm(url: string, form: FormData, onSent: (sent: number, total: num
     const end = () => clearInterval(timer);
     x.open('POST', url);
     x.setRequestHeader('Accept', 'application/json');
+    // app 1.4: random install id, so the processing server can keep the credits count (no personal data)
+    x.setRequestHeader('X-Fileora-Install', store.installId());
     if (x.upload) {
       x.upload.onprogress = (e: ProgressEvent) => {
         last = Date.now();
@@ -221,6 +231,12 @@ async function submit(
     }
     throw new Error(tr('The server answered with HTTP {code}.', { code: r.status }));
   }
+  // app 1.4: the processing server says the credits are used up (App Center → Credits → check on the server)
+  if (r.status === 402 || created.need === 'credits') {
+    creditsRefused();
+    throw new CreditsUsedUp(created.error ?? 'Your credits are used up. Renew your credits to use the tools again.');
+  }
+  if (r.status === 426 && created.need === 'update') throw new Error(created.error ?? 'Please update the Fileora app.');
   if (vps && [401, 403, 404, 405, 410].includes(r.status)) {
     // "This tool isn't available in the app" only concerns this tool; anything else: the gateway is off
     if (!/tool/i.test(created.error ?? '')) vpsSkipUntil = Date.now() + VPS_SKIP_MS;

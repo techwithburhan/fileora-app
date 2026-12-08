@@ -283,8 +283,23 @@
 "Adds {n} MB to your credits": [
 "src/credits"
 ],
+"Ads": [
+"src/credits"
+],
+"Ads & credits": [
+"src/credits"
+],
 "Ads & privacy": [
 "src/screens/SettingsScreen.tsx"
+],
+"Ads are off": [
+"src/credits"
+],
+"Ads are on": [
+"src/credits"
+],
+"Ads are on, but none are set up for this phone yet": [
+"src/credits"
 ],
 "Ads keep every Fileora tool free, with no sign-up. Your files are never used for ads.": [
 "src/screens/SettingsScreen.tsx"
@@ -356,6 +371,9 @@
 ],
 "Allowed": [
 "app 1.2"
+],
+"Almost done": [
+"src/credits"
 ],
 "Almost empty": [
 "engine:removeblank"
@@ -430,7 +448,16 @@
 "Asked when you first scan": [
 "app 1.2"
 ],
+"At 100% the app waits until you renew.": [
+"src/credits"
+],
+"At 100% the tools wait until you renew. Your files and saved results stay open.": [
+"src/credits"
+],
 "At 100%, server tools wait until you renew. Tools that run on your phone always work.": [
+"src/credits"
+],
+"At 100%, the tools wait until you renew.": [
 "src/credits"
 ],
 "At least 6 characters": [
@@ -441,6 +468,9 @@
 ],
 "At the start": [
 "engine:pageops"
+],
+"At {pct}% you get a reminder that your credits are running low.": [
+"src/credits"
 ],
 "Author": [
 "engine:metadata"
@@ -1019,6 +1049,9 @@
 "Couldn’t refresh. Showing saved info.": [
 "app 1.2"
 ],
+"Couldn’t renew": [
+"src/credits"
+],
 "Couldn’t restore": [
 "src/screens/RecycleBinScreen.tsx"
 ],
@@ -1054,6 +1087,9 @@
 "src/credits"
 ],
 "Credits almost finished": [
+"src/credits"
+],
+"Credits are renewed only when the video is watched to the end. Please try again.": [
 "src/credits"
 ],
 "Credits count the size of the files you process. From {pct}% ({mb} MB) ads are shown until you renew.": [
@@ -1543,6 +1579,12 @@
 "Fileora needs the camera to scan": [
 "app 1.2"
 ],
+"Fileora on social media": [
+"src/credits"
+],
+"Fileora on {network}": [
+"src/credits"
+],
 "Fileora server": [
 "src/components/ToolCard.tsx"
 ],
@@ -1723,6 +1765,9 @@
 "From your phone, Google Drive or Downloads.": [
 "src/screens/ProcessScreen.tsx"
 ],
+"From {pct}% ({mb} MB) ads are shown in Settings until you renew.": [
+"src/credits"
+],
 "Full border": [
 "src/screens/ScanEditorScreen.tsx"
 ],
@@ -1774,6 +1819,9 @@
 ],
 "Google Drive": [
 "src/data/clouds.ts"
+],
+"Google is confirming your video. Your credits update in a moment.": [
+"src/credits"
 ],
 "Greyscale": [
 "engine:invert",
@@ -1891,6 +1939,9 @@
 "src/remote/push.ts",
 "src/screens/ToolScreen.tsx"
 ],
+"How ads and credits work": [
+"src/credits"
+],
 "I own this file or have permission to unlock it": [
 "engine:unlock"
 ],
@@ -1963,6 +2014,15 @@
 ],
 "It may have been deleted or is older than the time alerts are kept.": [
 "app 1.2"
+],
+"It starts again every Monday.": [
+"src/credits"
+],
+"It starts again every day.": [
+"src/credits"
+],
+"It starts again on the 1st of every month.": [
+"src/credits"
 ],
 "Italian": [
 "engine:ocr",
@@ -2460,6 +2520,9 @@
 "No ads right now": [
 "src/screens/SettingsScreen.tsx"
 ],
+"No ads right now (ad-free hours)": [
+"src/credits"
+],
 "No ads until {time}.": [
 "src/ads/RewardSheet.tsx"
 ],
@@ -2612,6 +2675,9 @@
 "Odd": [
 "engine:rotate"
 ],
+"Off": [
+"src/credits"
+],
 "Off: no notifications from Fileora": [
 "src/screens/SettingsScreen.tsx"
 ],
@@ -2623,6 +2689,9 @@
 ],
 "Oldest first": [
 "src/screens/ScannerScreen.tsx"
+],
+"On": [
+"src/credits"
 ],
 "On iPhone: Settings → Notifications → Fileora → Show Previews → “When Unlocked” or “Never”": [
 "src/screens/SettingsScreen.tsx"
@@ -2657,6 +2726,9 @@
 ],
 "OneDrive": [
 "src/data/clouds.ts"
+],
+"Only a video watched to the end renews your credits.": [
+"src/credits"
 ],
 "Only if the PDF has one": [
 "engine:idcard"
@@ -3034,6 +3106,9 @@
 "Please check the e-mail address, or leave it empty.": [
 "src/screens/ReportScreen.tsx"
 ],
+"Please check your internet connection and try again.": [
+"src/credits"
+],
 "Please describe the problem in a few words.": [
 "src/screens/ReportScreen.tsx"
 ],
@@ -3042,6 +3117,9 @@
 ],
 "Please update Fileora": [
 "src/components/RemoteGate.tsx"
+],
+"Please update the Fileora app.": [
+"src/credits"
 ],
 "Popular tools": [
 "src/screens/HomeScreen.tsx"
@@ -3310,6 +3388,15 @@
 "src/credits"
 ],
 "Renew credits to remove ads": [
+"src/credits"
+],
+"Renew: one tap gives you {n} MB again.": [
+"src/credits"
+],
+"Renew: watch one short video to the end and get {n} MB again. A video closed early renews nothing.": [
+"src/credits"
+],
+"Renewing plays a short video; only a video watched to the end renews.": [
 "src/credits"
 ],
 "Reorder, rotate and delete pages using a visual page view.": [
@@ -4085,6 +4172,12 @@
 "There are no promotions right now.": [
 "src/navigation/nav.ts"
 ],
+"There is no credit limit right now: use the tools as much as you like.": [
+"src/credits"
+],
+"There is no video to show at the moment. Please try again in a minute.": [
+"src/credits"
+],
 "There’s no video available at the moment. Please try again later.": [
 "src/ads/RewardSheet.tsx"
 ],
@@ -4421,6 +4514,9 @@
 "Version {v}": [
 "src/screens/SettingsScreen.tsx"
 ],
+"Video not finished": [
+"src/credits"
+],
 "View scan": [
 "src/screens/ScanEditorScreen.tsx"
 ],
@@ -4447,6 +4543,9 @@
 ],
 "Watch one short video": [
 "src/screens/SettingsScreen.tsx"
+],
+"Watch video & renew": [
+"src/credits"
 ],
 "Watermark Image": [
 "src/data/tools.ts"
@@ -4596,6 +4695,9 @@
 "X-Fileora-Token": [
 "src/lib/serverJob.ts"
 ],
+"You can use {limit} MB of files.": [
+"src/credits"
+],
 "You can use {page}, {pages}, {date} and {file} in the text.": [
 "engine:headerfooter"
 ],
@@ -4603,6 +4705,12 @@
 "app 1.2.2"
 ],
 "You have used all your credits. Renew them in Settings to use server tools again. Tools that run on your phone still work.": [
+"src/credits"
+],
+"You have used all your credits. Renew them to use the tools again.": [
+"src/credits"
+],
+"You have used all {limit} MB. Renew your credits to use the tools again.": [
 "src/credits"
 ],
 "You have used {used} MB of {limit} MB, so ads are shown. Renew credits to remove them.": [
@@ -4613,6 +4721,12 @@
 ],
 "You have version {v}. Update to get the newest tools and fixes.": [
 "src/components/HomeBanners.tsx"
+],
+"You have {left} MB of {limit} MB left. Renew now to keep using the tools without a break.": [
+"src/credits"
+],
+"You have {n} MB to use again.": [
+"src/credits"
 ],
 "You pick files and photos with the phone’s own picker: Fileora sees only what you choose, so no permission is needed.": [
 "app 1.2"
@@ -4628,6 +4742,15 @@
 ],
 "Your activity": [
 "src/screens/HomeScreen.tsx"
+],
+"Your credits are running low": [
+"src/credits"
+],
+"Your credits are used up": [
+"src/credits"
+],
+"Your credits are used up. Renew your credits in the app to use the tools again.": [
+"src/credits"
 ],
 "Your file is ready": [
 "src/lib/downloads.ts",
@@ -4900,6 +5023,9 @@
 "src/components/tool/ResultView.tsx"
 ],
 "{left} MB left": [
+"src/credits"
+],
+"{left} MB of credits left": [
 "src/credits"
 ],
 "{limit} MB usable": [

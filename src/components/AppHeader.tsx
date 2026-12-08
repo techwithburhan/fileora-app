@@ -25,10 +25,10 @@ export default function AppHeader({ theme, scrollY, search = true }: { theme: Th
   const festive = useRemote(r => (r.config?.festival?.accent ? r.config.festival.accent : ''));
   const shade = useAnimatedStyle(() => {
     const t = scrollY ? interpolate(scrollY.value, [0, 24], [0, 1], 'clamp') : 1;
-    return { borderBottomColor: theme.dark ? `rgba(30,58,95,${t})` : `rgba(220,228,238,${t})`, shadowOpacity: 0.08 * t, elevation: 4 * t };
+    return { borderBottomColor: theme.dark ? `rgba(30,58,95,${t})` : `rgba(220,228,238,${t})`, shadowOpacity: 0.08 * t, elevation: 0 }; // 1.4: no Android elevation under the see-through header
   });
   return (
-    <Animated.View style={[styles.bar, { paddingTop: insets.top + 8, backgroundColor: theme.header }, shade]}>
+    <Animated.View style={[styles.bar, { paddingTop: insets.top + 8, backgroundColor: theme.surface }, shade]}>
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={tr('Fileora home')}

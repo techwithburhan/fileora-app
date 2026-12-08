@@ -19,7 +19,7 @@ import { DEFAULT_TEXT_SIZE, store, TEXT_SIZES, useStore } from '../store/store';
 import { effectivePrefs, remote, settingCtl, SettingKey, shownLatest, TOPIC_LABELS, updateState, useRemote } from '../remote/remote';
 import NotificationCheck from '../components/NotificationCheck';
 import RewardSheet, { untilText } from '../ads/RewardSheet';
-import { rewardHours, showPrivacyOptions, unitFor, useAdFreeUntil, usePrivacyOptions } from '../ads/ads';
+import { adsShowing, rewardHours, showPrivacyOptions, unitFor, useAdFreeUntil, usePrivacyOptions } from '../ads/ads';
 import {
   disableNotifications,
   enableNotifications,
@@ -33,14 +33,16 @@ import {
 } from '../remote/push';
 import { telemetry } from '../remote/telemetry';
 import { setAnalyticsEnabled } from '../analytics';
-import { Theme } from '../theme';
+import { glass, Theme } from '../theme';
 import { type } from '../typography';
 import { APP_VERSION } from '../version';
 import Appear from '../components/Appear';
 import { langInfo, tr } from '../i18n/i18n';
 import { openLanguageSheet } from '../i18n/LanguageSheet';
 import { CreditsAdBox, CreditsBanner, CreditsCard } from '../credits/CreditsCard';
-import { useCredits } from '../credits/credits';
+import { fmtMB, useCredits } from '../credits/credits';
+import SocialLinks from '../components/SocialLinks';
+import Backdrop from '../components/Backdrop';
 
 type Row = { key: string; icon: IconName; label: string; sub?: string; onPress?: () => void; right?: React.ReactNode; external?: boolean; dim?: boolean };
 
@@ -336,13 +338,20 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
           },
         ]
       : []),
-    // App Center → Ads: only when ads are on
-    ...(config?.ads?.on
+    // App Center → Ads: when ads or credits are on. 1.4: "Ads & credits" opens the Ads screen
+    ...(config?.ads?.on || credits.on
       ? [
           {
             title: 'Ads & privacy',
             rows: [
-              ...(adFreeUntil
+              {
+                key: 'adsinfo',
+                icon: 'info' as IconName,
+                label: 'Ads & credits',
+                sub: [adsShowing() ? tr('Ads are on') : tr('Ads are off'), credits.on ? tr('{left} MB of credits left', { left: fmtMB(credits.left) }) : ''].filter(Boolean).join(' · '),
+                onPress: () => nav.navigate('Ads'),
+              },
+              ...(!config?.ads?.on ? [] : adFreeUntil
                 ? [{ key: 'adfree', icon: 'clock' as IconName, label: 'No ads right now', sub: tr('Ad-free until {time}', { time: untilText(adFreeUntil) }) }]
                 : unitFor('reward_adfree')
                   ? [
@@ -360,11 +369,11 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
                       },
                     ]
                   : []),
-              ...(privacyChoices
+              ...(privacyChoices && config?.ads?.on
                 ? [{ key: 'adprivacy', icon: 'shield' as IconName, label: 'Privacy choices', sub: 'Choose how Google uses data for ads', onPress: () => showPrivacyOptions() }]
                 : []),
               // 1.2.5: App Center can hide this row (the ads themselves don't change)
-              ...actionRow('adwhy', { key: 'adwhy', icon: 'info' as IconName, label: 'Why you see ads', sub: 'Ads keep every Fileora tool free, with no sign-up. Your files are never used for ads.' }),
+              ...(config?.ads?.on ? actionRow('adwhy', { key: 'adwhy', icon: 'info' as IconName, label: 'Why you see ads', sub: 'Ads keep every Fileora tool free, with no sign-up. Your files are never used for ads.' }) : []),
             ],
           },
         ]
@@ -427,6 +436,7 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
     });
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <Backdrop theme={theme} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[type.title, { color: theme.ink }]} accessibilityRole="header">
           Settings
@@ -438,7 +448,7 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
             <Text style={[type.overline, { color: theme.muted }]} accessibilityRole="header">
               {g.title.toUpperCase()}
             </Text>
-            <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+            <View style={[styles.card, glass(theme)]}>
               {g.rows.map((r, i) => {
                 const body = (
                   <>
@@ -479,6 +489,8 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
         <View style={styles.footer}>
           <Logo height={30} onDark={theme.dark} />
           <Text style={[type.caption, { color: theme.muted }]}>{tr('Version {v}', { v: APP_VERSION })}</Text>
+          {/* 1.4: social profiles from App Center → Manage → Links (no app update needed to change them) */}
+          <SocialLinks theme={theme} links={links?.social} />
           <Text
             style={[type.caption, { color: theme.muted }]}
             onPress={() => Linking.openURL(DEVELOPER.url)}
