@@ -17,6 +17,7 @@ import type { Theme } from '../theme';
 
 function BackdropBase({ theme }: { theme: Theme }) {
   const [top, bottom, glowA, glowB] = theme.backdrop;
+  const [oa, ob] = theme.glow;
   return (
     <View
       pointerEvents="none"
@@ -36,11 +37,11 @@ function BackdropBase({ theme }: { theme: Theme }) {
             <Stop offset="1" stopColor={bottom} />
           </LinearGradient>
           <RadialGradient id="fo-ga" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={glowA} />
+            <Stop offset="0" stopColor={glowA} stopOpacity={oa} />
             <Stop offset="1" stopColor={glowA} stopOpacity={0} />
           </RadialGradient>
           <RadialGradient id="fo-gb" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={glowB} />
+            <Stop offset="0" stopColor={glowB} stopOpacity={ob} />
             <Stop offset="1" stopColor={glowB} stopOpacity={0} />
           </RadialGradient>
         </Defs>

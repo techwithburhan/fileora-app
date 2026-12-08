@@ -43,8 +43,10 @@ export type Theme = {
   glassLine: string;
   /** soft shadow colour under glass cards */
   shadow: string;
-  /** the page backdrop: base gradient (top, bottom) and two soft colour glows */
+  /** the page backdrop: base gradient (top, bottom) and two soft colour glows (solid hex: SVG stops ignore rgba) */
   backdrop: [string, string, string, string];
+  /** how strong the two glows are (0–1) */
+  glow: [number, number];
 };
 
 const light: Theme = {
@@ -69,7 +71,8 @@ const light: Theme = {
   card: '#FFFFFF',
   glassLine: 'rgba(255,255,255,0.9)',
   shadow: '#0B2A55',
-  backdrop: ['#F5F9FF', '#EAF1FA', 'rgba(0,109,252,0.16)', 'rgba(23,175,100,0.14)'],
+  backdrop: ['#F5F9FF', '#EAF1FA', '#006DFC', '#17AF64'],
+  glow: [0.14, 0.11],
 };
 
 const dark: Theme = {
@@ -93,7 +96,8 @@ const dark: Theme = {
   card: '#0C1E36',
   glassLine: 'rgba(255,255,255,0.12)',
   shadow: '#000000',
-  backdrop: ['#071628', '#050E1C', 'rgba(0,109,252,0.22)', 'rgba(60,198,128,0.14)'],
+  backdrop: ['#071628', '#050E1C', '#006DFC', '#3CC680'],
+  glow: [0.22, 0.12],
 };
 
 /**
