@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Text from '../i18n/Text';
 import Animated, { Easing, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, useReducedMotion, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
@@ -35,6 +35,8 @@ import PullRefresh from '../components/PullRefresh';
 import { tr } from '../i18n/i18n';
 import { FestivalBanner } from '../festival/Festival';
 import Backdrop from '../components/Backdrop';
+import TourTarget from '../tour/TourTarget';
+import { registerScroller } from '../tour/tour';
 
 /** A soft circle that drifts very slowly in the hero (endless, UI thread; still when reduced motion is on). */
 function Blob({ size, color, x, y, dx, dy, ms }: { size: number; color: string; x: number; y: number; dx: number; dy: number; ms: number }) {
@@ -81,6 +83,9 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
     scrollY.value = e.contentOffset.y;
     headerScroll.value = e.contentOffset.y;
   });
+  // 1.5: the app tour scrolls Home to the part it explains (Categories)
+  const scrollRef = useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
+  useEffect(() => registerScroller({ scrollTo: y => scrollRef.current?.scrollTo({ y, animated: true }), y: () => scrollY.value }), [scrollY]);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [postsError, setPostsError] = useState(false);
 
@@ -134,7 +139,7 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
       <Backdrop theme={theme} />
       <PullRefresh theme={theme} onRefresh={() => remote.refresh(true)} scrollY={scrollY}>
-        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.content}>
+        <Animated.ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.content}>
         {/* Festival theme (App Center → Festival Themes) */}
         <FestivalBanner theme={theme} />
 
@@ -151,17 +156,19 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
           <Appear text delay={350} duration={550} style={[styles.heroText, { color: theme.ink2 }]}>
             {tr('Merge, compress, convert, sign and edit PDFs and images. {total} free tools, and {device} of them run right on your phone, so your files never leave it.', { total: tools.length, device: deviceCount })}
           </Appear>
-          <PressableScale
-            scaleTo={0.98}
-            onPress={() => nav.navigate('Tabs', { screen: 'Tools', params: { focus: Date.now() } })}
-            accessibilityRole="search"
-            accessibilityLabel={tr('Search tools')}
-            style={[styles.search, { backgroundColor: theme.bg, borderColor: theme.line }]}>
-            <Icon name="search" size={20} color={theme.muted} />
-            <Text style={[styles.searchText, { color: theme.muted }]} numberOfLines={1}>
-              What do you want to do? Try “compress pdf”
-            </Text>
-          </PressableScale>
+          <TourTarget id="search">
+            <PressableScale
+              scaleTo={0.98}
+              onPress={() => nav.navigate('Tabs', { screen: 'Tools', params: { focus: Date.now() } })}
+              accessibilityRole="search"
+              accessibilityLabel={tr('Search tools')}
+              style={[styles.search, { backgroundColor: theme.bg, borderColor: theme.line }]}>
+              <Icon name="search" size={20} color={theme.muted} />
+              <Text style={[styles.searchText, { color: theme.muted }]} numberOfLines={1}>
+                What do you want to do? Try “compress pdf”
+              </Text>
+            </PressableScale>
+          </TourTarget>
           <Rows columns={quickLayout === 'one' ? 1 : screenW >= 600 ? 3 : 2} gap={8} style={styles.quickBox} onLayout={quickGrid.onLayout}>
             {quick.map((t, i) => {
               const c = catColor(t.cat, theme);
@@ -231,7 +238,8 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
           </>
         )}
 
-        {/* Categories */}
+        {/* Categories (1.5: one block, so the app tour can light it up) */}
+        <TourTarget id="categories" style={styles.tourBlock}>
         {section('Categories')}
         <Rows columns={2} gap={10}>
           {cats.map((c, i) => {
@@ -255,6 +263,7 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
             );
           })}
         </Rows>
+        </TourTarget>
 
         {/* Ad: one native card between Categories and Popular tools (App Center → Ads) */}
         <NativeAdCard theme={theme} />
@@ -396,6 +405,7 @@ export default function HomeScreen({ theme }: { theme: Theme }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: 16, paddingBottom: 32, gap: 14 },
+  tourBlock: { gap: 14 },
   hero: { borderWidth: 1, borderRadius: 24, padding: 18, paddingTop: 20, overflow: 'hidden', gap: 12 },
   blob: { position: 'absolute', opacity: 0.16 },
   kicker: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.1 },

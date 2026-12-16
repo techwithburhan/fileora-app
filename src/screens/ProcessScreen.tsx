@@ -12,7 +12,7 @@ import Alert from '../i18n/Alert';
 import Text from '../i18n/Text';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import BlobUtil from 'react-native-blob-util';
-import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { RouteProp, StackActions, useNavigation, useRoute } from '@react-navigation/native';
 import StackHeader from '../components/StackHeader';
 import FileThumb from '../components/FileThumb';
 import Icon from '../components/Icon';
@@ -69,6 +69,8 @@ function thumbTransform(css: string) {
 export default function ProcessScreen({ theme }: { theme: Theme }) {
   const nav = useNavigation();
   const { params } = useRoute<RouteProp<RootStackParamList, 'Process'>>();
+  // 1.5: "Done" after a task goes back to the tabs, on Files, where the new file is listed first
+  const toFiles = () => nav.dispatch(StackActions.popTo('Tabs', { screen: 'Files' }));
   const tool = toolById(params.tool);
   const meta = useMemo(() => ({ id: params.tool, name: tool?.name ?? params.tool, desc: tool?.desc ?? '', exec: tool?.exec ?? 'browser' }), [params.tool, tool]);
   const S = useToolSession(meta);
@@ -688,6 +690,7 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
             onNext={(id, f) => keepGoing(id, f)}
             onAgain={() => setDone(null)}
             onStartOver={startOver}
+            onDone={toFiles}
           />
         ) : (
           <>
@@ -816,7 +819,18 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
         }}
       />
 
-      <ResultSheet file={single} tool={tool.id} theme={theme} onClose={() => setSingle(null)} onOpen={openRecord} onNext={(id, f) => keepGoing(id, f)} />
+      <ResultSheet
+        file={single}
+        tool={tool.id}
+        theme={theme}
+        onClose={() => setSingle(null)}
+        onOpen={openRecord}
+        onNext={(id, f) => keepGoing(id, f)}
+        onDone={() => {
+          setSingle(null);
+          toFiles();
+        }}
+      />
     </View>
   );
 }

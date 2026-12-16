@@ -31,6 +31,7 @@ export default function ResultSheet({
   onNext,
   note,
   openLabel,
+  onDone,
 }: {
   file: FileRec | null;
   tool: string;
@@ -41,6 +42,8 @@ export default function ResultSheet({
   note?: string;
   /** e.g. "View scan" when the result is a scanned document */
   openLabel?: string;
+  /** app 1.5: "Done" goes on to Files (closing the sheet any other way stays on the tool) */
+  onDone?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   if (!file) return null;
@@ -104,7 +107,12 @@ export default function ResultSheet({
               </View>
             </>
           )}
-          <PressableScale onPress={onClose} accessibilityRole="button" style={[styles.btn, { backgroundColor: theme.surface2 }]}>
+          <PressableScale
+            onPress={onDone ?? onClose}
+            accessibilityRole="button"
+            accessibilityHint={onDone ? tr('Opens Files') : undefined}
+            style={[styles.btn, styles.doneRow, { backgroundColor: theme.surface2 }]}>
+            {onDone ? <Icon name="folder" size={18} color={theme.ink} /> : null}
             <Text style={[type.button, { color: theme.ink }]}>Done</Text>
           </PressableScale>
           {/* App Center → Ads: 300×250 at the very bottom, apart from the buttons */}
@@ -125,6 +133,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   file: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, padding: 10 },
   btn: { minHeight: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  doneRow: { flexDirection: 'row', gap: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   next: { width: '47.5%', flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, padding: 10, minHeight: 56 },
   nextIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },

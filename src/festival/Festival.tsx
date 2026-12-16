@@ -10,6 +10,7 @@
  * The accent colour itself is applied by useTheme() (theme.ts).
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import TourTarget from '../tour/TourTarget';
 import { Image, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Text from '../i18n/Text';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -82,13 +83,16 @@ export function FestivalBanner({ theme }: { theme: Theme }) {
   );
   return (
     <Animated.View entering={FadeIn.duration(400)} exiting={FadeOut.duration(200)} accessibilityRole="summary" accessibilityLabel={`${f.builtin ? tr(f.name) : f.name}. ${greeting} ${sub}`}>
-      {f.link ? (
-        <Pressable onPress={() => Linking.openURL(f.link).catch(() => {})} accessibilityRole="link">
-          {body}
-        </Pressable>
-      ) : (
-        body
-      )}
+      {/* 1.5: the app tour's "Festivals & updates" step points here */}
+      <TourTarget id="festival">
+        {f.link ? (
+          <Pressable onPress={() => Linking.openURL(f.link).catch(() => {})} accessibilityRole="link">
+            {body}
+          </Pressable>
+        ) : (
+          body
+        )}
+      </TourTarget>
     </Animated.View>
   );
 }

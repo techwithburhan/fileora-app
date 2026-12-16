@@ -51,6 +51,9 @@ import WebScreen from './src/screens/WebScreen';
 import { store } from './src/store/store';
 import { setCreditsRoute, startCredits } from './src/credits/credits';
 import { CreditsLock, CreditsWarn } from './src/credits/CreditsPopups';
+import RenewNotice from './src/credits/RenewNotice';
+import TourOverlay from './src/tour/TourOverlay';
+import { useTourActive } from './src/tour/tour';
 import Backdrop from './src/components/Backdrop';
 import { navigationRef, RootStackParamList, TabParamList } from './src/navigation/types';
 import { setAnalyticsEnabled, trackScreen } from './src/analytics';
@@ -113,6 +116,7 @@ export default function App() {
   const lastCheckin = useRef(0);
   const needsSetup = useNeedsOnboarding();
   const gate = useGate();
+  const touring = useTourActive();
   useEffect(() => {
     // files, activity and the dark-mode choice saved on this phone; the Alerts history
     store.load().then(syncRtl);
@@ -263,7 +267,11 @@ export default function App() {
             {needsSetup && !gate && <Onboarding theme={theme} />}
             {/* 1.4: App Center → Credits popups (under the update/maintenance screens of RemoteGate) */}
             {!splash && <CreditsLock theme={theme} />}
-            <CreditsWarn theme={theme} ready={!splash && !needsSetup && navReady} />
+            <CreditsWarn theme={theme} ready={!splash && !needsSetup && navReady && !touring} />
+            {/* 1.5: first-launch app tour (App Center → App Tour); the update / maintenance screens stay on top */}
+            <TourOverlay theme={theme} ready={!splash && !needsSetup && navReady && !gate} />
+            {/* 1.5: the "Renew credits" result, in the app's own light / dark pop-up */}
+            <RenewNotice theme={theme} />
             <RemoteGate />
             {!splash && <FestivalOverlay />}
             <InAppBanner theme={theme} />

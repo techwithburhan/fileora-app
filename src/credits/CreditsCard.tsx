@@ -11,8 +11,8 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import Alert from '../i18n/Alert';
 import Text from '../i18n/Text';
+import { showRenewNotice } from './RenewNotice';
 import PressableScale from '../components/PressableScale';
 import AdBanner from '../ads/AdBanner';
 import {
@@ -120,8 +120,10 @@ export function useRenew() {
     setBusy(true);
     const r = await renewCredits().catch(() => 'error' as const);
     setBusy(false);
+    // 1.5: Fileora's own pop-up in light / dark mode (was the phone's plain system dialog)
     if (r === 'ok')
-      Alert.alert(
+      showRenewNotice(
+        'ok',
         'Credits renewed',
         tr('You have {n} MB to use again.', {
           n: fmtMB(
@@ -130,24 +132,28 @@ export function useRenew() {
         }),
       );
     else if (r === 'pending')
-      Alert.alert(
+      showRenewNotice(
+        'pending',
         'Almost done',
-        'Google is confirming your video. Your credits update in a moment.',
+        tr('Google is confirming your video. Your credits update in a moment.'),
       );
     else if (r === 'closed')
-      Alert.alert(
+      showRenewNotice(
+        'closed',
         'Video not finished',
-        'Credits are renewed only when the video is watched to the end. Please try again.',
+        tr('Credits are renewed only when the video is watched to the end. Please try again.'),
       );
     else if (r === 'noad')
-      Alert.alert(
+      showRenewNotice(
+        'noad',
         'No video right now',
-        'There is no video to show at the moment. Please try again in a minute.',
+        tr('There is no video to show at the moment. Please try again in a minute.'),
       );
     else
-      Alert.alert(
+      showRenewNotice(
+        'error',
         'Couldn’t renew',
-        'Please check your internet connection and try again.',
+        tr('Please check your internet connection and try again.'),
       );
     return r;
   };

@@ -9,6 +9,7 @@
  * and the random install ID used for check-ins. Saved in DocumentDir/fileora/remote.json.
  */
 import { applyCtl, resolveCtl, touchedFromOld } from './settingsLogic';
+import type { TourConfig } from '../tour/tour';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { API_TOOLS_LIVE, MAINTENANCE_MESSAGE, SITE } from '../config';
@@ -186,6 +187,8 @@ export type RemoteConfig = {
   report: boolean;
   /* app 1.3+ (plugin 2.29+) */
   credits: CreditsConfig | null;
+  /* app 1.5+ (plugin 2.31+): App Center → App Tour (older plugins send none: the built-in tour) */
+  tour?: TourConfig | null;
 };
 /** Notification categories people can switch off (FCM topics). "all" = important, always on. */
 export const TOPIC_LABELS: { id: string; label: string }[] = [
@@ -210,6 +213,8 @@ export type Prefs = {
   onboarded?: number;
   /** app 1.2 (iPhone): the camera was explained before iOS asked for it the first time */
   cameraExplained?: boolean;
+  /** app 1.5: id of the app tour finished or skipped on this phone */
+  tour?: string;
 };
 /** This phone's notification ID as registered with the website for direct delivery (app 1.2+). */
 export type PushReg = { key: string; at: number; direct: boolean };

@@ -38,6 +38,8 @@ type Props = {
   onShare: (f: FileRec) => void;
   onNext: (toolId: string, f: FileRec) => void;
   onAgain: () => void;
+  /** app 1.5: "Done" goes on to Files */
+  onDone?: () => void;
   onStartOver: () => void;
 };
 
@@ -64,7 +66,7 @@ function Milestone({ theme }: { theme: Theme }) {
   );
 }
 
-export default function ResultView({ title, files, notes, extra, zips = [], failed = [], tool, theme, onOpen, onShare, onNext, onAgain, onStartOver }: Props) {
+export default function ResultView({ title, files, notes, extra, zips = [], failed = [], tool, theme, onOpen, onShare, onNext, onAgain, onStartOver, onDone }: Props) {
   const text = extra?.md || extra?.text || '';
   const next = files.length ? relatedFor(tool, files[0].mime).slice(0, 4) : [];
   const [hero, setHero] = useState<{ width: number; height: number } | null>(null);
@@ -199,6 +201,12 @@ export default function ResultView({ title, files, notes, extra, zips = [], fail
           <Text style={[type.button, { color: theme.onAccent }]}>New files</Text>
         </PressableScale>
       </View>
+      {onDone && files.length > 0 ? (
+        <PressableScale onPress={onDone} accessibilityRole="button" accessibilityHint={tr('Opens Files')} style={[styles.btn, { borderColor: theme.line, backgroundColor: theme.surface2 }]}>
+          <Icon name="folder" size={18} color={theme.ink} />
+          <Text style={[type.button, { color: theme.ink }]}>Done</Text>
+        </PressableScale>
+      ) : null}
     </View>
   );
 }

@@ -5,6 +5,7 @@
  * Alerts shows the number of unread notifications.
  */
 import React, { useEffect } from 'react';
+import TourTarget from '../tour/TourTarget';
 import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import Text from '../i18n/Text';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -102,8 +103,9 @@ export default function AnimatedTabBar({ state, navigation, insets, theme }: Bot
           const tab = it.open === 'screen' ? TAB_OF[it.value] : undefined;
           const focused = i === active;
           return (
+            // 1.5: each tab can be lit by the app tour (Scanner, Files, Alerts, Settings)
+            <TourTarget key={`${it.id}-${i}`} id={tab ? tab.toLowerCase() : `menu-${it.id}`} style={styles.tourCell}>
             <TabItem
-              key={`${it.id}-${i}`}
               focused={focused}
               label={it.label}
               icon={navIcon(it)}
@@ -122,6 +124,7 @@ export default function AnimatedTabBar({ state, navigation, insets, theme }: Bot
                 if (!focused && !ev.defaultPrevented) navigation.navigate(route.name, route.params);
               }}
             />
+            </TourTarget>
           );
         })}
       </View>
@@ -132,6 +135,7 @@ export default function AnimatedTabBar({ state, navigation, insets, theme }: Bot
 const styles = StyleSheet.create({
   bar: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
   row: { flexDirection: 'row' },
+  tourCell: { flex: 1 },
   pillWrap: { position: 'absolute', top: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   pill: { width: '86%', maxWidth: 64, height: 52, borderRadius: 16 },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 56 },

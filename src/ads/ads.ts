@@ -27,7 +27,7 @@ import mobileAds, {
 import { DATA } from '../store/files';
 import { onFlush, readJsonSafe, writeJsonSafe } from '../lib/safeFile';
 import { AdPlacement, remote, useRemote } from '../remote/remote';
-import { ADMOB_APP_ID_LIVE } from './build';
+import { ADMOB_LIVE } from './build';
 
 const TEST: Record<AdPlacement, string> = {
   home_native: TestIds.NATIVE,
@@ -105,7 +105,7 @@ export function unitFor(p: AdPlacement): string | null {
   if (!u) return null;
   if (adFreeUntil()) return null;
   if (u === 'test') return TEST[p];
-  return ADMOB_APP_ID_LIVE ? u : null;
+  return ADMOB_LIVE ? u : null;
 }
 
 /** app 1.4: the rewarded video for "Renew credits" (also during ad-free hours: renewing is the person's choice). */
@@ -114,7 +114,7 @@ export function rewardUnit(): string | null {
   const u = c?.on ? c.units.reward_adfree : undefined;
   if (!u) return null;
   if (u === 'test') return TEST.reward_adfree;
-  return ADMOB_APP_ID_LIVE ? u : null;
+  return ADMOB_LIVE ? u : null;
 }
 
 /** app 1.4: Settings → Ads shows whether ads are on: App Center switch, and no ad-free hours running. */

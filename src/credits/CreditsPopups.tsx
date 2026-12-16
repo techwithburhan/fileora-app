@@ -14,17 +14,16 @@
 import React, { useEffect, useState } from 'react';
 import {
   BackHandler,
-  Modal,
   StyleSheet,
   View,
   ActivityIndicator,
 } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Text from '../i18n/Text';
 import PressableScale from '../components/PressableScale';
 import { tr } from '../i18n/i18n';
-import { glass, Theme } from '../theme';
+import { Theme } from '../theme';
 import { type } from '../typography';
 import { textOn } from '../festival/colour';
 import { navigationRef } from '../navigation/types';
@@ -39,100 +38,23 @@ import {
   CreditsView,
 } from './credits';
 import { useRenew } from './CreditsCard';
+import { PopBadge, PopCard, PopMeter, popColors } from './PopupArt';
+import Icon from '../components/Icon';
 
-function Badge({ color, kind }: { color: string; kind: 'lock' | 'low' }) {
-  return (
-    <View
-      style={[
-        styles.badge,
-        { backgroundColor: color + '22', borderColor: color + '55' },
-      ]}
-    >
-      <Svg
-        width={30}
-        height={30}
-        viewBox="0 0 24 24"
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      >
-        {kind === 'lock' ? (
-          <Path
-            fill={color}
-            d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9zm3 3.5a1.5 1.5 0 0 1 .75 2.8V18h-1.5v-1.7A1.5 1.5 0 0 1 12 13.5z"
-          />
-        ) : (
-          <Path
-            fill={color}
-            d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"
-          />
-        )}
-      </Svg>
-    </View>
-  );
+/* app 1.5: the card, badge and meter come from PopupArt — white in light mode, near-black in dark
+   mode, with softly pulsing rings (was a navy glass card with flat Android-style icons). */
+function Meter({ v, theme, color }: { v: CreditsView; theme: Theme; color: string }) {
+  return <PopMeter share={v.share} used={fmtMB(v.used)} left={fmtMB(v.left)} color={color} theme={theme} />;
 }
 
-function Meter({
-  v,
-  theme,
-  color,
-}: {
-  v: CreditsView;
-  theme: Theme;
-  color: string;
-}) {
+function Card({ theme, v, children }: { theme: Theme; v: CreditsView; children: React.ReactNode }) {
+  // App Center's "Glass" look keeps a hint of see-through; "Solid" is fully opaque
   return (
-    <View style={styles.meterWrap}>
-      <View
-        style={[
-          styles.track,
-          { backgroundColor: theme.dark ? '#2C3340' : '#E3E6EB' },
-        ]}
-      >
-        <View
-          style={[
-            styles.fill,
-            { width: `${v.share}%`, backgroundColor: color },
-          ]}
-        />
-      </View>
-      <View style={styles.meterText}>
-        <Text style={[type.caption, { color: theme.muted }]}>
-          {tr('{used} MB used', { used: fmtMB(v.used) })}
-        </Text>
-        <Text style={[type.caption, { color: theme.muted }]}>
-          {tr('{left} MB left', { left: fmtMB(v.left) })}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-function Card({
-  theme,
-  v,
-  children,
-}: {
-  theme: Theme;
-  v: CreditsView;
-  children: React.ReactNode;
-}) {
-  const solid = v.cfg?.popup.style === 'solid';
-  return (
-    <View
-      style={[
-        styles.card,
-        glass(theme, 24),
-        {
-          backgroundColor: solid
-            ? theme.card
-            : theme.dark
-            ? 'rgba(14,30,54,0.92)'
-            : 'rgba(255,255,255,0.9)',
-        },
-      ]}
-    >
-      {children}
-    </View>
+    <Animated.View entering={FadeInDown.duration(300).easing(Easing.out(Easing.cubic))} style={styles.cardWrap}>
+      <PopCard theme={theme} see={v.cfg?.popup.style !== 'solid'}>
+        {children}
+      </PopCard>
+    </Animated.View>
   );
 }
 
@@ -160,12 +82,15 @@ function PrimaryButton({
       {busy ? (
         <ActivityIndicator color={textOn(accent)} />
       ) : (
-        <Text
-          style={[styles.primaryText, { color: textOn(accent) }]}
-          noTranslate
-        >
-          {label}
-        </Text>
+        <View style={styles.primaryRow}>
+          <Icon name="refresh" size={18} color={textOn(accent)} width={2.4} />
+          <Text
+            style={[styles.primaryText, { color: textOn(accent) }]}
+            noTranslate
+          >
+            {label}
+          </Text>
+        </View>
       )}
     </PressableScale>
   );
@@ -217,16 +142,14 @@ export function CreditsLock({ theme }: { theme: Theme }) {
         {
           paddingTop: insets.top + 24,
           paddingBottom: insets.bottom + 24,
-          backgroundColor: theme.dark
-            ? 'rgba(2,8,18,0.72)'
-            : 'rgba(6,24,52,0.45)',
+          backgroundColor: popColors(theme).shade,
         },
       ]}
       accessibilityViewIsModal
       importantForAccessibility="yes"
     >
       <Card theme={theme} v={v}>
-        <Badge color={theme.danger} kind="lock" />
+        <PopBadge color={theme.dark ? '#FF8A8D' : '#D92D20'} icon="lock" />
         <Text
           style={[type.section, styles.center, { color: theme.ink }]}
           accessibilityRole="header"
@@ -240,7 +163,7 @@ export function CreditsLock({ theme }: { theme: Theme }) {
         >
           {text}
         </Text>
-        <Meter v={v} theme={theme} color="#E5484D" />
+        <Meter v={v} theme={theme} color={theme.dark ? '#FF8A8D' : '#E5484D'} />
         <PrimaryButton
           v={v}
           label={renewLabel(v, l.btn)}
@@ -290,71 +213,67 @@ export function CreditsWarn({
       return () => clearTimeout(t);
     }
   }, [ready, due, open, v, route]);
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [open]);
 
   if (!open || !v.cfg) return null;
   const w = v.cfg.warn;
   const close = () => setOpen(false);
   return (
-    <Modal
-      transparent
-      animationType="fade"
-      visible
-      onRequestClose={close}
-      statusBarTranslucent
+    // 1.5: a view over the app instead of a separate window, so the renew result shows on top of it
+    <Animated.View
+      entering={FadeIn.duration(200)}
+      style={[styles.cover, { backgroundColor: popColors(theme).shade }]}
+      accessibilityViewIsModal
     >
-      <View
-        style={[
-          styles.cover,
-          {
-            backgroundColor: theme.dark
-              ? 'rgba(2,8,18,0.6)'
-              : 'rgba(6,24,52,0.35)',
-          },
-        ]}
-      >
-        <Card theme={theme} v={v}>
-          <Badge color={theme.dark ? '#F5C451' : '#B26A00'} kind="low" />
-          <Text
-            style={[type.section, styles.center, { color: theme.ink }]}
-            accessibilityRole="header"
-            noTranslate={!!w.title}
-          >
-            {w.title
-              ? fillCredits(w.title, v)
-              : tr('Your credits are running low')}
-          </Text>
-          <Text
-            style={[type.body, styles.center, { color: theme.ink2 }]}
-            noTranslate={!!w.text}
-          >
-            {w.text
-              ? fillCredits(w.text, v)
-              : tr(
-                  'You have {left} MB of {limit} MB left. Renew now to keep using the tools without a break.',
-                  { left: fmtMB(v.left), limit: fmtMB(v.limit) },
-                )}
-          </Text>
-          <Meter v={v} theme={theme} color="#F2B33D" />
-          <PrimaryButton
-            v={v}
-            label={renewLabel(v, w.btn)}
-            busy={busy}
-            onPress={async () => {
-              const r = await run(v);
-              if (r === 'ok' || r === 'pending') close();
-            }}
-          />
-          <PressableScale
-            onPress={close}
-            accessibilityRole="button"
-            accessibilityLabel={tr('Later')}
-            style={styles.secondary}
-          >
-            <Text style={[type.heading, { color: theme.link }]}>Later</Text>
-          </PressableScale>
-        </Card>
-      </View>
-    </Modal>
+      <Card theme={theme} v={v}>
+        <PopBadge color={theme.dark ? '#F5C451' : '#B26A00'} icon="clock" />
+        <Text
+          style={[type.section, styles.center, { color: theme.ink }]}
+          accessibilityRole="header"
+          noTranslate={!!w.title}
+        >
+          {w.title
+            ? fillCredits(w.title, v)
+            : tr('Your credits are running low')}
+        </Text>
+        <Text
+          style={[type.body, styles.center, { color: theme.ink2 }]}
+          noTranslate={!!w.text}
+        >
+          {w.text
+            ? fillCredits(w.text, v)
+            : tr(
+                'You have {left} MB of {limit} MB left. Renew now to keep using the tools without a break.',
+                { left: fmtMB(v.left), limit: fmtMB(v.limit) },
+              )}
+        </Text>
+        <Meter v={v} theme={theme} color={theme.dark ? '#F5C451' : '#F2B33D'} />
+        <PrimaryButton
+          v={v}
+          label={renewLabel(v, w.btn)}
+          busy={busy}
+          onPress={async () => {
+            const r = await run(v);
+            if (r) close(); // the result pop-up says what happened
+          }}
+        />
+        <PressableScale
+          onPress={close}
+          accessibilityRole="button"
+          accessibilityLabel={tr('Later')}
+          style={styles.secondary}
+        >
+          <Text style={[type.heading, { color: theme.link }]}>Later</Text>
+        </PressableScale>
+      </Card>
+    </Animated.View>
   );
 }
 
@@ -369,29 +288,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 20,
     zIndex: 50,
+    elevation: 50,
   },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    padding: 22,
-    gap: 12,
-    alignItems: 'stretch',
-  },
+  cardWrap: { width: '100%', alignItems: 'center' },
   center: { textAlign: 'center' },
-  badge: {
-    alignSelf: 'center',
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  meterWrap: { gap: 6, marginTop: 4 },
-  track: { height: 8, borderRadius: 999, overflow: 'hidden' },
-  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 999 },
-  meterText: { flexDirection: 'row', justifyContent: 'space-between' },
   primary: {
     minHeight: 50,
     borderRadius: 14,
@@ -400,6 +300,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     marginTop: 6,
   },
+  primaryRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   primaryText: { fontSize: 16, fontWeight: '700' },
   secondary: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

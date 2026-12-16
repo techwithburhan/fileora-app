@@ -5,6 +5,7 @@
  * share the app, check for updates, and the footer with the Fileora logo, version and developer link.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { replayTour, tourConfig } from '../tour/tour';
 import { AppState, Linking, Platform, ScrollView, Share, StyleSheet, Switch, Text as RNText, View } from 'react-native';
 import Alert from '../i18n/Alert';
 import Text from '../i18n/Text';
@@ -53,6 +54,7 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
   const textSize = useStore(s => s.textSize) || DEFAULT_TEXT_SIZE;
   const config = useRemote(s => s.config);
   const credits = useCredits();
+  const tourOn = useRemote(st => st.config?.tour?.on ?? true) && tourConfig().steps.length > 0;
   const prefs = useRemote(s => s.prefs);
   const [perm, setPerm] = useState<'granted' | 'denied' | null>(null);
   const [checkOpen, setCheckOpen] = useState(false);
@@ -399,6 +401,21 @@ export default function SettingsScreen({ theme }: { theme: Theme }) {
     {
       title: 'More',
       rows: [
+        // 1.5: the first-launch app tour, again (App Center → App Tour can switch it off)
+        ...(tourOn
+          ? [
+              {
+                key: 'tour',
+                icon: 'info' as IconName,
+                label: 'App tour',
+                sub: 'See what each part of Fileora does',
+                onPress: () => {
+                  nav.navigate('Tabs', { screen: 'Home' });
+                  replayTour();
+                },
+              },
+            ]
+          : []),
         { key: 'terms', icon: 'file', label: 'Terms & Conditions', onPress: page('Terms & Conditions', TERMS_SLUGS, links?.terms) },
         { key: 'privacy', icon: 'shield', label: 'Privacy Policy', onPress: page('Privacy Policy', PRIVACY_SLUGS, links?.privacy) },
         { key: 'about', icon: 'info', label: 'About', onPress: page('About', ABOUT_SLUGS) },

@@ -8,6 +8,7 @@
  * link changes, "always" = every time the app opens.
  */
 import React, { useEffect, useState } from 'react';
+import { useTourActive } from '../tour/tour';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import Text from '../i18n/Text';
 import Animated, { Easing, FadeOutDown, SlideInDown } from 'react-native-reanimated';
@@ -29,6 +30,7 @@ export default function DailyPopup({ theme }: { theme: Theme }) {
   const closed = useRemote(s => s.dismissed.popup ?? '');
   const [ready, setReady] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const touring = useTourActive(); // 1.5: waits while the app tour is on screen
 
   // a moment after Home appears, so it doesn't compete with the screen loading
   useEffect(() => {
@@ -36,7 +38,7 @@ export default function DailyPopup({ theme }: { theme: Theme }) {
     return () => clearTimeout(t);
   }, []);
 
-  if (!popup || !ready || hidden) return null;
+  if (!popup || !ready || hidden || touring) return null;
   const [cid, cday] = closed.split('|');
   if (popup.freq === 'once' && cid === popup.id) return null;
   if (popup.freq === 'daily' && cid === popup.id && cday === today())
