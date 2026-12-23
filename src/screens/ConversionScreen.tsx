@@ -4,8 +4,8 @@
  * files are completed / pending / failed, and each file with its own status. The conversion goes on
  * when the person leaves this screen (or the app): it belongs to the manager in lib/conversions.ts.
  */
-import React, { useEffect } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppState, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { RouteProp, StackActions, useNavigation, useRoute } from '@react-navigation/native';
 import Text from '../i18n/Text';
@@ -15,6 +15,8 @@ import PressableScale from '../components/PressableScale';
 import StackHeader from '../components/StackHeader';
 import { Row } from '../components/FileRows';
 import { Conv, convs, countsOf, isActive, useConversion } from '../lib/conversions';
+import { native } from '../lib/native';
+import { enableNotifications, openSystemSettings } from '../remote/push';
 import { RootStackParamList } from '../navigation/types';
 import { tr } from '../i18n/i18n';
 import { Theme } from '../theme';
@@ -70,10 +72,40 @@ function headline(c: Conv): string {
   }
 }
 
+/**
+ * App 1.6.1, Android: true while the phone has notifications for Fileora switched off. Then the progress
+ * notification can't show, and the person should know why (and be able to turn them on from here).
+ */
+function useNotifOff(on: boolean): { off: boolean; turnOn: () => void } {
+  const [off, setOff] = useState(false);
+  const refresh = useCallback(() => {
+    native
+      .notificationStatus()
+      .then(s => setOff(!!s && s.enabled === false))
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!on || Platform.OS !== 'android') return;
+    refresh();
+    const sub = AppState.addEventListener('change', s => s === 'active' && refresh());
+    return () => sub.remove();
+  }, [on, refresh]);
+  const turnOn = useCallback(() => {
+    (async () => {
+      const r = await enableNotifications();
+      const s = await native.notificationStatus().catch(() => null);
+      if (r === 'blocked' || (s && s.enabled === false)) openSystemSettings();
+      refresh();
+    })().catch(() => {});
+  }, [refresh]);
+  return { off: on && Platform.OS === 'android' && off, turnOn };
+}
+
 export default function ConversionScreen({ theme }: { theme: Theme }) {
   const nav = useNavigation();
   const { params } = useRoute<RouteProp<RootStackParamList, 'Conversion'>>();
   const c = useConversion(params?.id);
+  const notif = useNotifOff(!!c && isActive(c.state));
 
   useEffect(() => {
     if (c && !isActive(c.state)) convs.markSeen(c.id);
@@ -153,6 +185,18 @@ export default function ConversionScreen({ theme }: { theme: Theme }) {
           </View>
         )}
 
+        {active && notif.off && (
+          <View style={[styles.note, styles.noteCol, { backgroundColor: theme.surface2 }]}>
+            <View style={styles.noteRow}>
+              <Icon name="info" size={18} color={theme.danger} />
+              <Text style={[type.caption, styles.noteText, { color: theme.ink2 }]}>
+                Notifications are off for Fileora, so you won’t see the progress when you leave the app. Turn them on to follow it from the notification panel.
+              </Text>
+            </View>
+            <Btn theme={theme} kind="soft" text={tr('Turn on notifications')} onPress={notif.turnOn} />
+          </View>
+        )}
+
         <View style={styles.rows}>
           {c.rows.map((r, i) => (
             <Row key={`${i}-${r.name}`} r={r} theme={theme} />
@@ -217,6 +261,8 @@ const styles = StyleSheet.create({
   countN: { fontSize: 24, lineHeight: 30, fontWeight: '800' },
   note: { flexDirection: 'row', gap: 10, alignItems: 'center', borderRadius: 14, padding: 12 },
   noteText: { flex: 1 },
+  noteCol: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
+  noteRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   rows: { gap: 8 },
   actions: { gap: 10, marginTop: 4 },
   btn: { minHeight: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },

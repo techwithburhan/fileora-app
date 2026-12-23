@@ -129,6 +129,7 @@ export default function App() {
     inbox.load();
     loadAds();
     convs.load(); // 1.6: the last conversions (a task that was running when the app closed shows as stopped)
+    native.conversionStop().catch(() => {}); // 1.6.1: a progress notification left by a killed app goes away
     const stopConv = startConvNotify(); // 1.6: progress / "ready" notifications for conversions
     // App Center settings (cached copy first, so the app works offline), then check in
     const every = () => (remote.get().config?.checkin_minutes ?? 30) * 60000;
