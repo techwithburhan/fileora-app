@@ -23,6 +23,9 @@ type Native = {
   notificationStatus(): Promise<NotifStatus>;
   openNotificationFix(kind: 'channel' | 'battery' | 'autostart'): Promise<string>;
   takePushOpen(): Promise<string | null>;
+  conversionStart(title: string, text: string, percent: number, data: string): Promise<boolean>;
+  conversionUpdate(title: string, text: string, percent: number, data: string): Promise<boolean>;
+  conversionStop(): Promise<boolean>;
 };
 /** A notification shown by the app itself (one that arrived while Fileora is open). */
 export type ShowNotification = {
@@ -117,6 +120,13 @@ export const native = {
   openNotificationFix: (kind: 'channel' | 'battery' | 'autostart'): Promise<string> => (N ? N.openNotificationFix(kind) : Promise.resolve('')),
   /** Data of the in-app notification Fileora was opened from (JSON), once. */
   takePushOpen: (): Promise<string | null> => (N ? N.takePushOpen() : Promise.resolve(null)),
+  /**
+   * app 1.6 (Android): a conversion started / moved on / ended. Shows its progress notification and keeps the
+   * app working in the background. percent < 0 = a moving bar. iOS has no such service (see convNotify.ts).
+   */
+  conversionStart: (title: string, text: string, percent: number, data: string): Promise<boolean> => (N ? N.conversionStart(title, text, percent, data) : Promise.resolve(false)),
+  conversionUpdate: (title: string, text: string, percent: number, data: string): Promise<boolean> => (N ? N.conversionUpdate(title, text, percent, data) : Promise.resolve(false)),
+  conversionStop: (): Promise<boolean> => (N ? N.conversionStop() : Promise.resolve(false)),
   onPushOpen(cb: () => void) {
     const sub = DeviceEventEmitter.addListener('fileoraPushOpen', cb);
     return () => sub.remove();

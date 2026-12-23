@@ -37,7 +37,7 @@ export type JobStatus = {
  * app 1.2.5: where a task is. f = 0…1, or null when it can't be measured (the screen then shows a
  * moving bar). Only "upload" and "download" depend on the phone's internet connection.
  */
-export type ServerProgress = { phase: 'upload' | 'queued' | 'processing' | 'download'; f: number | null; sent?: number; total?: number };
+export type ServerProgress = { phase: 'upload' | 'queued' | 'processing' | 'download' | 'reconnecting'; f: number | null; sent?: number; total?: number };
 /** A task that was sent to the server, kept on the phone until its result is downloaded. */
 export type SavedJob = { base: string; job: string; token: string; tool: string; names: string[]; at: number };
 export type JobFile = { uri: string; name: string; mime: string };
@@ -53,6 +53,8 @@ export type JobResult = {
 };
 
 class Unreachable extends Error {}
+/** app 1.6: the task didn't reach the server (no connection, a stalled upload, the server not answering). */
+export const isUnreachable = (e: unknown): boolean => e instanceof Unreachable;
 /** app 1.4: the processing server refused the task because the credits are used up. */
 export class CreditsUsedUp extends Error {}
 /** app 1.4: credits.ts sets this to show the "used up" popup when the server refuses a task. */
@@ -172,6 +174,10 @@ export class NeedPassword extends Error {}
  */
 let vpsSkipUntil = 0;
 const VPS_SKIP_MS = 10 * 60000;
+/** app 1.6: the processing server answered its health check: stop skipping it (apiWarm.ts). */
+export function forgetVpsFailure() {
+  vpsSkipUntil = 0;
+}
 
 async function json<T>(r: Response): Promise<T> {
   try {
@@ -333,7 +339,9 @@ async function follow(
     try {
       r = await fetch(`${base}/jobs/${job}?t=${Date.now()}`, { headers });
     } catch {
-      if (++misses > 20) throw new LostConnection('We lost the connection to the server. Your result can still be fetched for a while: open this tool again and tap “Get the results”.');
+      // app 1.6: the screen can say "Reconnecting…" while the polls fail (about 2 minutes before giving up)
+      if (misses === 0 || misses % 5 === 0) onProgress?.({ phase: 'reconnecting', f: null });
+      if (++misses > 40) throw new LostConnection('We lost the connection to the server. Your result can still be fetched for a while: open this tool again and tap “Get the results”.');
       continue; // brief network hiccup: keep polling
     }
     if (r.status === 502 && ++misses <= 20) continue;

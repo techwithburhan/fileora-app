@@ -60,6 +60,11 @@ import { setAnalyticsEnabled, trackScreen } from './src/analytics';
 import { Theme, useTheme } from './src/theme';
 import RemoteGate, { useGate } from './src/components/RemoteGate';
 import EngineHost from './src/engine/EngineHost';
+import ConversionScreen from './src/screens/ConversionScreen';
+import ConversionBar from './src/components/ConversionBar';
+import { convs } from './src/lib/conversions';
+import { startConvNotify } from './src/lib/convNotify';
+import { warmUpApi } from './src/lib/apiWarm';
 import SelfTest from './src/engine/SelfTest';
 import ErrorBoundary, { installGlobalErrorHandler } from './src/components/ErrorBoundary';
 import { flushAll } from './src/lib/safeFile';
@@ -123,6 +128,8 @@ export default function App() {
     startCredits(); // 1.3: every finished task counts towards Credits (App Center → Credits)
     inbox.load();
     loadAds();
+    convs.load(); // 1.6: the last conversions (a task that was running when the app closed shows as stopped)
+    const stopConv = startConvNotify(); // 1.6: progress / "ready" notifications for conversions
     // App Center settings (cached copy first, so the app works offline), then check in
     const every = () => (remote.get().config?.checkin_minutes ?? 30) * 60000;
     const checkin = () => {
@@ -144,6 +151,7 @@ export default function App() {
       })
       .then(() => refreshConfig(true))
       .then(() => {
+        warmUpApi().catch(() => {}); // 1.6: connect to the processing server when the app opens
         checkin();
         syncTopics();
         startTimer();
@@ -158,6 +166,7 @@ export default function App() {
         lastResume = Date.now();
         inbox.takePending();
         refreshConfig(force).then(() => {
+          if (force) warmUpApi().catch(() => {});
           if (Date.now() - lastCheckin.current >= every()) checkin();
           syncTopics();
         });
@@ -175,6 +184,7 @@ export default function App() {
     return () => {
       sub.remove();
       stopPush();
+      stopConv();
       if (timer) clearInterval(timer);
     };
   }, []);
@@ -257,6 +267,7 @@ export default function App() {
                 <Stack.Screen name="Alert">{() => <AlertDetailScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="Update">{() => <UpdateScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="Report">{() => <ReportScreen theme={theme} />}</Stack.Screen>
+                <Stack.Screen name="Conversion">{() => <ConversionScreen theme={theme} />}</Stack.Screen>
                 <Stack.Screen name="Web" options={{ animation: 'slide_from_bottom' }}>
                   {() => <WebScreen theme={theme} />}
                 </Stack.Screen>
@@ -274,6 +285,7 @@ export default function App() {
             <RenewNotice theme={theme} />
             <RemoteGate />
             {!splash && <FestivalOverlay />}
+            <ConversionBar theme={theme} />
             <InAppBanner theme={theme} />
             <LanguageSheet theme={theme} />
             {/* the offline tool engine: an invisible page from the app's own files */}

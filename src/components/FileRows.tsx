@@ -56,7 +56,7 @@ function MovingBar({ color, width }: { color: string; width: number }) {
   return <Animated.View style={[styles.moving, { width: seg, backgroundColor: color, transform: [{ translateX: still ? 0 : translateX }] }]} />;
 }
 
-function Row({ r, theme }: { r: FileRow; theme: Theme }) {
+export function Row({ r, theme }: { r: FileRow; theme: Theme }) {
   const failed = r.status === 'failed';
   const done = r.status === 'done';
   const moving = r.progress === null && (r.status === 'processing' || r.status === 'queued' || r.status === 'downloading');

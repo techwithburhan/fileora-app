@@ -298,6 +298,7 @@ export function openTarget(d: Data) {
     if (st === 'soon' || st === 'off') featureMessage('scanner', 'Scanner');
     else navigationRef.navigate('Tabs', { screen: 'Scanner' });
   }
+  else if (open === 'conversion') navigationRef.navigate('Conversion', { id: d.id });
   else if (open === 'files') navigationRef.navigate('Tabs', { screen: 'Files' });
   else if (open === 'alerts') navigationRef.navigate('Tabs', { screen: 'Alerts' });
   else if (open === 'promo') {
@@ -315,6 +316,11 @@ export function openTarget(d: Data) {
 function go(d: Data) {
   if (!navigationRef.isReady()) {
     pending = d;
+    return;
+  }
+  // app 1.6: a conversion's notification opens its Conversion screen (its id is not an alert's id)
+  if (d.open === 'conversion') {
+    openTarget(d);
     return;
   }
   const id = String(d.id || '').slice(0, 40);

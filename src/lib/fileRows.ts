@@ -125,3 +125,12 @@ export function applyProgress(rows: FileRow[], idx: number[], p: { phase: string
 export function rowCounts(rows: FileRow[]) {
   return { total: rows.length, done: rows.filter(r => r.status === 'done').length, failed: rows.filter(r => r.status === 'failed').length };
 }
+
+/** A part is sent again (the connection was lost before it went through): its files start from the beginning. */
+export function resetPart(rows: FileRow[], idx: number[]): FileRow[] {
+  const out = rows.slice();
+  idx.forEach(i => {
+    if (out[i]) out[i] = { ...out[i], status: 'waiting', progress: null, error: undefined };
+  });
+  return out;
+}

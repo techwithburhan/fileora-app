@@ -27,8 +27,10 @@ import { toolById } from '../data/tools';
 import { call, EngineError, Item, readOutput, RunResult } from '../engine/engine';
 import { useToolSession } from '../engine/useToolSession';
 import FileRows from '../components/FileRows';
-import { applyProgress, applyStatus, failPart, FileRow, finishPart, newRows } from '../lib/fileRows';
-import { forgetJob, JobFile, JobResult, JobStatus, NeedPassword, resumeServerTool, runServerTool, SavedJob, savedJob, SERVER_BATCH, ServerProgress } from '../lib/serverJob';
+import { applyProgress, applyStatus, failPart, FileRow, finishPart, newRows, resetPart } from '../lib/fileRows';
+import { CreditsUsedUp, forgetJob, isUnreachable, JobFile, JobResult, JobStatus, LostConnection, NeedPassword, resumeServerTool, runServerTool, SavedJob, savedJob, SERVER_BATCH, ServerProgress } from '../lib/serverJob';
+import { ConvHandle, convs } from '../lib/conversions';
+import { askOffline, checkConnection, waitForOnline } from '../lib/net';
 import Dialog from '../components/Dialog';
 import { remote, settingShown, uiConfig } from '../remote/remote';
 import { Accept, pickFiles, Picked } from '../lib/pick';
@@ -39,7 +41,7 @@ import { openRecord, shareRecord } from '../lib/openFile';
 import { useKeepGoing } from '../lib/keepGoing';
 import { formatBytes, safeName } from '../store/files';
 import { FileRec, store } from '../store/store';
-import { RootStackParamList } from '../navigation/types';
+import { navigationRef, RootStackParamList } from '../navigation/types';
 import { Theme } from '../theme';
 import { type } from '../typography';
 import { telemetry } from '../remote/telemetry';
@@ -91,6 +93,11 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
   const [single, setSingle] = useState<FileRec | null>(null);
   const [scrollOn, setScrollOn] = useState(true);
   const cancel = useRef({ cancelled: false });
+  // app 1.6: the conversion manager follows a server task (lib/conversions.ts); the task goes on when this screen is left
+  const conv = useRef<ConvHandle | null>(null);
+  const mounted = useRef(true);
+  const autoRun = useRef(false);
+  const runAgain = useRef<() => Promise<void>>(async () => {});
   const rev = useRef('');
   const preloaded = useRef(false);
   const keepGoing = useKeepGoing();
@@ -107,10 +114,15 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
   }, [params.tool]);
 
   useEffect(() => {
+    mounted.current = true;
     prepareInterstitial();
     store.logOpen(params.tool);
     return () => {
-      cancel.current.cancelled = true; // leaving the screen stops a server task
+      mounted.current = false;
+      // app 1.6: a server task that is running goes on in the background (Conversion screen, notification).
+      // Before it has started, or for a task on the phone, leaving the screen still stops it.
+      if (conv.current) convs.clearRetry(conv.current.id);
+      else cancel.current.cancelled = true;
     };
   }, [params.tool]);
 
@@ -162,6 +174,14 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [def]);
 
+  // app 1.6: Retry on the Conversion screen for a task of this screen: the failed files were chosen again, run now
+  useEffect(() => {
+    if (autoRun.current && state?.ok && !working) {
+      autoRun.current = false;
+      runAgain.current().catch(() => {});
+    }
+  }, [state?.rev, state?.ok, working]);
+
   if (!tool) return null;
 
   const items: Item[] = state?.items ?? [];
@@ -207,12 +227,28 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
       ]);
       return;
     }
+    // app 1.6: a task on the server needs the internet. Not connected → ask first (Accept / Cancel); Accept
+    // starts the task, which waits for the connection and goes on by itself when it is back.
+    let offline = false;
+    if (!onDevice) {
+      const c = await checkConnection();
+      if (!c.online) {
+        if (!(await askOffline())) return;
+        offline = true;
+      }
+    }
     const end = task.start(); // maintenance / force update wait for this task
     try {
-      await runTask();
+      await runTask(offline);
     } finally {
       end();
     }
+  };
+  runAgain.current = run;
+  /** the status line on this screen, and on the Conversion screen / notification (app 1.6) */
+  const lab = (t: string) => {
+    setServerLabel(t);
+    conv.current?.label(t);
   };
   /** 1.2.5: what a server task is doing, from its status (server 2.9 sends the step and, when measured, a percentage) */
   const statusLabel = (s: JobStatus) =>
@@ -229,19 +265,22 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
   /** Upload and download progress (they depend on the phone's internet connection). */
   const showProg = (p: ServerProgress, pre = '') => {
     setServerProg(p);
-    if (p.phase === 'upload')
-      setServerLabel(
+    if (p.phase === 'reconnecting') {
+      lab(pre + tr('Connection lost. Trying to reconnect…'));
+    } else if (p.phase === 'upload')
+      lab(
         pre +
           (p.f !== null && p.f < 1
             ? tr('Uploading {p}%', { p: Math.round(p.f * 100) }) + (p.total ? ` · ${formatBytes(p.sent ?? 0)} / ${formatBytes(p.total)}` : '')
             : tr('Checking your files on the server…')),
       );
-    else if (p.phase === 'download') setServerLabel(pre + (p.f !== null ? tr('Downloading the result… {p}%', { p: Math.round(p.f * 100) }) : tr('Downloading the result…')));
+    else if (p.phase === 'download') lab(pre + (p.f !== null ? tr('Downloading the result… {p}%', { p: Math.round(p.f * 100) }) : tr('Downloading the result…')));
   };
   type ServerAcc = { files: FileRec[]; zips: { rec: FileRec; count: number }[]; failed: { name: string; error: string }[]; notes: Record<string, string>; bytesIn: number };
   /** Saves one server result (a file, two files, or a ZIP) like the app always did; returns its text, if any. */
   const keepServerResult = async (res: JobResult, pi: number, nParts: number, acc: ServerAcc): Promise<string | undefined> => {
-    setServerLabel('Saving…');
+    lab('Saving…');
+    conv.current?.set('saving', 'Saving…');
     setServerProg(null);
     acc.failed.push(...(res.failed ?? []));
     if (res.zip) {
@@ -256,6 +295,44 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
     }
     return res.text;
   };
+  /** the file rows on this screen, and on the Conversion screen (app 1.6) */
+  const rowsM = (f: (r: FileRow[]) => FileRow[]) => {
+    setRows(f);
+    conv.current?.rows(f);
+  };
+  /** app 1.6: Cancel / Retry of the Conversion screen for the task this screen runs */
+  const hook = (h: ConvHandle, signal: { cancelled: boolean }) => {
+    h.onCancel(() => {
+      signal.cancelled = true;
+      h.cancel();
+      if (mounted.current) setWorking(false);
+    });
+    h.onRetry(() => {
+      if (!mounted.current) return;
+      const failedNames = new Set(convs.get(h.id)?.rows.filter(r => r.status === 'failed').map(r => r.name) ?? []);
+      const ids = items.filter(it => !failedNames.size || failedNames.has(it.name)).map(it => it.id);
+      setDone(null);
+      setSingle(null);
+      if (navigationRef.getCurrentRoute()?.name === 'Conversion') nav.goBack();
+      // only the files that failed go again (the others are already in Files)
+      if (!ids.length || ids.length === items.length) setTimeout(() => run().catch(() => {}), 0);
+      else {
+        autoRun.current = true;
+        order(ids);
+      }
+    });
+  };
+  /** app 1.6: the task ended; the screen no longer owns it */
+  const endConv = (how: 'done' | 'cancel' | 'fail' | 'lost', a?: { results?: number; failed?: string[]; message?: string }) => {
+    const h = conv.current;
+    conv.current = null;
+    if (!h) return;
+    convs.clearRetry(h.id);
+    if (how === 'done') h.done(a?.results ?? 0, a?.failed ?? []);
+    else if (how === 'cancel') h.cancel();
+    else if (how === 'lost') h.interrupted(a?.message ?? '');
+    else h.fail(a?.message ?? '');
+  };
   /** 1.2.5: "Get the results" for a task sent before the app was closed. */
   const runResume = async () => {
     const job = saved;
@@ -268,6 +345,13 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
     setServerProg({ phase: 'queued', f: null });
     const idx = job.names.map((_, k) => k);
     setRows(newRows(job.names.map(name => ({ name }))));
+    const h = convs.begin({ tool: tool.id, toolName: tool.name, names: job.names, state: 'queued', label: tr('Waiting in line') });
+    if (h) {
+      conv.current = h;
+      hook(h, signal);
+      h.rows(() => newRows(job.names.map(name => ({ name }))));
+      nav.navigate('Conversion', { id: h.id });
+    }
     const end = task.start();
     try {
       const acc: ServerAcc = { files: [], zips: [], failed: [], notes: {}, bytesIn: 0 };
@@ -275,25 +359,32 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
         job,
         st => {
           if (signal.cancelled) return;
-          setServerLabel(statusLabel(st));
-          setRows(rw => applyStatus(rw, idx, st));
+          lab(statusLabel(st));
+          rowsM(rw => applyStatus(rw, idx, st));
         },
         signal,
         p => {
           if (signal.cancelled) return;
           showProg(p);
-          setRows(rw => applyProgress(rw, idx, p));
+          rowsM(rw => applyProgress(rw, idx, p));
         },
       );
+      conv.current?.set('saving', tr('Saving…'));
       const text = await keepServerResult(res, 0, 1, acc);
       setWorking(false);
       const ready = acc.files.length || acc.zips.reduce((n, z) => n + z.count, 0);
       setDone({ title: text ? 'Your text is ready' : ready > 1 ? tr('{n} files are ready', { n: ready }) : 'Your file is ready', files: acc.files, notes: acc.notes, extra: text ? { md: text, title: 'Your text is ready' } : null, zips: acc.zips, failed: acc.failed });
       if (acc.files.length === 1 && !acc.zips.length && !acc.failed.length && !text) setSingle(acc.files[0]);
+      endConv('done', { results: ready, failed: acc.failed.map(f => f.name) });
     } catch (e) {
       setWorking(false);
-      if (signal.cancelled) return;
-      failAlert(e instanceof Error ? e.message : String(e));
+      if (signal.cancelled) {
+        endConv('cancel');
+        return;
+      }
+      const m = e instanceof Error ? e.message : String(e);
+      endConv(e instanceof LostConnection ? 'lost' : 'fail', { message: m });
+      if (mounted.current) failAlert(m);
     } finally {
       end();
     }
@@ -311,7 +402,7 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
     if (saved) forgetJob(saved.job).catch(() => {});
     setSaved(null);
   };
-  const runTask = async () => {
+  const runTask = async (offline = false) => {
     if (!def || !S.sid.current) return;
     const sid = S.sid.current;
     const bytesIn = items.reduce((s, i) => s + (i.size || 0), 0);
@@ -340,7 +431,31 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
           up.push({ uri: p, name: u.name, mime: u.type });
           sizes.push(u.size || 0);
         }
-        setRows(newRows(up.map((f, i) => ({ name: f.name, size: sizes[i] }))));
+        const fileRows = newRows(up.map((f, i) => ({ name: f.name, size: sizes[i] })));
+        setRows(fileRows);
+        // app 1.6: the conversion manager follows this task: Conversion screen, bar, notification, no duplicates
+        const h = convs.begin({ tool: tool.id, toolName: tool.name, names: up.map(f => f.name), sizes, state: offline ? 'waiting-net' : 'preparing', label: offline ? tr('Waiting for the internet…') : tr('Getting ready') });
+        if (!h) {
+          // the same tool is already converting these files: show that one instead of sending them again
+          const dup = convs.active().find(c => c.tool === tool.id);
+          setWorking(false);
+          setServerLabel(null);
+          setServerProg(null);
+          if (dup) nav.navigate('Conversion', { id: dup.id });
+          return;
+        }
+        conv.current = h;
+        hook(h, signal);
+        h.rows(() => fileRows);
+        nav.navigate('Conversion', { id: h.id });
+        if (offline) {
+          // accepted without internet: wait here, the conversion starts by itself when it is back
+          lab(tr('Waiting for the internet…'));
+          const back = await waitForOnline(() => signal.cancelled);
+          if (signal.cancelled) throw new Error('Cancelled.');
+          if (!back) throw new Error(tr('There is still no internet connection. Connect to Wi‑Fi or mobile data and try again.'));
+          h.set('uploading', tr('Uploading…'));
+        }
         setServerLabel('Uploading…');
         setServerProg({ phase: 'upload', f: 0 });
         const options = { ...(r.options ?? {}), ...(pdfPw.current ? { opw: pdfPw.current } : {}) };
@@ -355,31 +470,46 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
           const idx = part.map((_, k) => pi * SERVER_BATCH + k); // this part's rows
           let res;
           try {
-            res = await runServerTool(
-              tool.id,
-              part,
-              options,
-              st => {
-                if (signal.cancelled) return;
-                setServerLabel(pre + statusLabel(st));
-                setRows(rw => applyStatus(rw, idx, st));
-              },
-              signal,
-              r.url,
-              p => {
-                if (signal.cancelled) return;
-                showProg(p, pre);
-                setRows(rw => applyProgress(rw, idx, p));
-              },
-            );
+            // app 1.6: the connection dropped before this part went through → wait for it and send the part again (twice at most)
+            for (let again = 0; ; again++) {
+              try {
+                res = await runServerTool(
+                  tool.id,
+                  part,
+                  options,
+                  st => {
+                    if (signal.cancelled) return;
+                    lab(pre + statusLabel(st));
+                    rowsM(rw => applyStatus(rw, idx, st));
+                  },
+                  signal,
+                  r.url,
+                  p => {
+                    if (signal.cancelled) return;
+                    showProg(p, pre);
+                    rowsM(rw => applyProgress(rw, idx, p));
+                  },
+                );
+                break;
+              } catch (e) {
+                if (signal.cancelled || again >= 2 || !isUnreachable(e) || e instanceof CreditsUsedUp) throw e;
+                if ((await checkConnection()).online && again >= 1) throw e;
+                h.set('waiting-net', pre + tr('Waiting for the internet…'));
+                lab(pre + tr('Waiting for the internet…'));
+                const back = await waitForOnline(() => signal.cancelled, 5 * 60000);
+                if (signal.cancelled || !back) throw e;
+                rowsM(rw => resetPart(rw, idx));
+                h.set('uploading', pre + tr('Uploading…'));
+              }
+            }
           } catch (e) {
             if (parts.length === 1 || e instanceof NeedPassword || signal.cancelled) throw e;
             const m = e instanceof Error ? e.message : String(e);
             part.forEach(f => failed.push({ name: f.name, error: m }));
-            setRows(rw => failPart(rw, idx, m));
+            rowsM(rw => failPart(rw, idx, m));
             continue;
           }
-          setRows(rw => finishPart(rw, idx, res.failed ?? []));
+          rowsM(rw => finishPart(rw, idx, res.failed ?? []));
           const text = await keepServerResult(res, pi, parts.length, acc);
           if (text) extra = { md: text, title: r.textTitle || 'Your text is ready' };
         }
@@ -417,25 +547,34 @@ export default function ProcessScreen({ theme }: { theme: Theme }) {
         call('outFree', { oids: outs.map(o => o.oid) }).catch(() => {});
       }
       setWorking(false);
-      await afterTask(); // App Center → Ads: maybe a full-screen ad first, within its limits
+      if (mounted.current) await afterTask(); // App Center → Ads: maybe a full-screen ad first, within its limits (not when the person has left)
       const ready = files.length || zips.reduce((n, z) => n + z.count, 0);
       const title = extra?.title || (ready > 1 ? tr('{n} files are ready', { n: ready }) : 'Your file is ready');
       setDone({ title, files, notes, extra, zips, failed });
       if (files.length === 1 && !zips.length && !failed.length && !extra?.md && !extra?.text && !extra?.diff && !extra?.palette) setSingle(files[0]);
+      endConv('done', { results: ready, failed: failed.map(f => f.name) });
     } catch (e) {
       setWorking(false);
-      if (signal.cancelled || (e instanceof EngineError && e.message === 'cancelled')) return;
+      if (signal.cancelled || (e instanceof EngineError && e.message === 'cancelled')) {
+        endConv('cancel');
+        return;
+      }
       const m = e instanceof Error ? e.message : String(e);
       telemetry.track('failed', tool.id, bytesIn, m);
       if (e instanceof NeedPassword) {
+        // the password box is on this screen: take the Conversion screen away first
+        endConv('cancel');
+        if (navigationRef.getCurrentRoute()?.name === 'Conversion') nav.goBack();
         setPwAsk(m);
         return;
       }
-      failAlert(m);
+      endConv(e instanceof LostConnection ? 'lost' : 'fail', { message: m });
+      if (mounted.current) failAlert(m);
     }
   };
   const stop = () => {
     cancel.current.cancelled = true;
+    endConv('cancel');
     if (S.sid.current) call('cancel', { sid: S.sid.current }).catch(() => {});
     setWorking(false);
   };

@@ -275,6 +275,28 @@ class FileoraNativeModule(private val ctx: ReactApplicationContext) : ReactConte
     }
   }
 
+  /**
+   * App 1.6: a file conversion started. Shows its progress notification and keeps Fileora running in the
+   * background (a foreground service). percent < 0 = a moving bar. Resolves false when Android refused.
+   */
+  @ReactMethod
+  fun conversionStart(title: String, text: String, percent: Int, data: String, promise: Promise) {
+    promise.resolve(ConversionService.start(ctx, title, text, percent, data))
+  }
+
+  /** App 1.6: new text / percentage for the running conversion's notification. */
+  @ReactMethod
+  fun conversionUpdate(title: String, text: String, percent: Int, data: String, promise: Promise) {
+    promise.resolve(ConversionService.update(ctx, title, text, percent, data))
+  }
+
+  /** App 1.6: the conversion ended (done, failed or cancelled): remove the progress notification. */
+  @ReactMethod
+  fun conversionStop(promise: Promise) {
+    ConversionService.stop(ctx)
+    promise.resolve(true)
+  }
+
   /** What can stop notifications on this phone (Settings → Check notifications). */
   @ReactMethod
   fun notificationStatus(promise: Promise) {

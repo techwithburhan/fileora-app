@@ -173,3 +173,30 @@ test('a task from earlier that the server no longer has: a clear message, and it
   await expect(resumeServerTool(saved!, () => {})).rejects.toThrow('no longer on the server');
   expect(await savedJob('ocr')).toBeNull();
 });
+
+test('app 1.6: polls that fail briefly say "reconnecting", then the task finishes', async () => {
+  let polls = 0;
+  const calls = mockFetch([
+    c => (c.method === 'POST' ? { status: 202, body: { job: 'j8', token: 't8' } } : undefined),
+    c => (c.url.includes('/jobs/j8?') && ++polls > 3 ? { status: 200, body: { status: 'done', name: 'r.pdf', kind: 'file' } } : undefined), // the first 3 polls fail (network error)
+  ]);
+  const seen: ServerProgress[] = [];
+  const res = await runServerTool('pdf2word', file, {}, () => {}, undefined, undefined, p => seen.push(p));
+  expect(res.name).toBe('r.pdf');
+  expect(seen.some(p => p.phase === 'reconnecting')).toBe(true);
+  expect(calls.filter(c => c.url.includes('/jobs/j8?')).length).toBe(4);
+});
+
+test('app 1.6: an outage of about two minutes is survived (40 failed polls), a longer one keeps the task for "Get the results"', async () => {
+  let polls = 0;
+  mockFetch([
+    c => (c.method === 'POST' ? { status: 202, body: { job: 'j9', token: 't9' } } : undefined),
+    c => (c.url.includes('/jobs/j9?') && ++polls > 38 ? { status: 200, body: { status: 'done', name: 'r2.pdf', kind: 'file' } } : undefined),
+  ]);
+  expect((await runServerTool('pdf2word', file, {}, () => {})).name).toBe('r2.pdf');
+  mockFetch([
+    c => (c.method === 'POST' ? { status: 202, body: { job: 'j10', token: 't10' } } : undefined), // every poll fails
+  ]);
+  await expect(runServerTool('ocr', file, {}, () => {})).rejects.toThrow('lost the connection');
+  expect((await savedJob('ocr'))?.job).toBe('j10'); // kept: the result can still be fetched later
+});

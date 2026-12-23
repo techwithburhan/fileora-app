@@ -44,6 +44,8 @@ export type RootStackParamList = {
   Update: undefined;
   /** app 1.2.5: Report a problem (Settings, or a tool's error message: tool id and the error) */
   Report: { tool?: string; error?: string } | undefined;
+  /** app 1.6: a running or finished conversion (progress, files, retry). No id = the latest one. */
+  Conversion: { id?: string } | undefined;
 };
 
 declare global {

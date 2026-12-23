@@ -372,6 +372,25 @@ Next steps
     const newPage = () => { page = doc.addPage([PW, PH]); pages.push(page); y = PH - M; };
     newPage();
     const lh = s => s * (indic ? 1.62 : 1.42);
+    /* a word wider than the line (a long web address, a row of dashes) is cut into pieces that each fit, so
+       nothing runs off the page; the cut falls between letters (a letter with its marks stays together) */
+    const grapheme = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+    const clusters = wd => grapheme ? [...grapheme.segment(wd)].map(x => x.segment) : (wd.match(/[\s\S][\p{M}\u200c\u200d\ufe0f]*/gu) || [wd]);
+    function wordPieces(wd, bold, size, maxW) {
+      const whole = shapeWord(wd, bold, size);
+      if (whole.w <= maxW) return [whole];
+      const m0 = missing, out = [];
+      let cur = '', cw = 0;
+      for (const g of clusters(wd)) {
+        const gw = shapeWord(g, bold, size).w;
+        if (cur && cw + gw > maxW * 0.985) { out.push(shapeWord(cur, bold, size)); cur = ''; cw = 0; }
+        cur += g; cw += gw;
+      }
+      if (cur) out.push(shapeWord(cur, bold, size));
+      out.forEach((p, i) => { if (i) p.cont = true; });
+      missing = m0;                       /* the unprintable characters were counted already, with the whole word */
+      return out;
+    }
     /* lays out words in lines inside [x0, x1]; first line may start after a marker */
     function paragraph(words, { x0, size, bold, color, keepLines }) {
       const space = fonts.LatinR.pdf.widthOfTextAtSize(' ', size);
@@ -380,9 +399,10 @@ Next steps
       let line = [], w = 0;
       for (const wd of words) {
         if (wd === '\n') { lines.push(line); line = []; w = 0; continue; }
-        const s = shapeWord(wd, bold, size);
-        if (line.length && w + space + s.w > maxW) { lines.push(line); line = []; w = 0; }
-        line.push(s); w += (line.length > 1 ? space : 0) + s.w;
+        for (const s of wordPieces(wd, bold, size, maxW)) {
+          if (line.length && (s.cont || w + space + s.w > maxW)) { lines.push(line); line = []; w = 0; }
+          line.push(s); w += (line.length > 1 ? space : 0) + s.w;
+        }
       }
       if (line.length || !lines.length) lines.push(line);
       return { lines, space, h: lh(size), draw(first) {
